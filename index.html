@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Examination Results Analyzer & OMR Camera Scanner</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<!--
+<style>
+
+</style>
+-->
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">📊 EXAM ANALYZER<small>OMR Scanner &amp; Student Monitoring</small></div>
+    <div class="nav">
+      <button class="active" data-page="dashboard">▣ Dashboard</button>
+      <button data-page="scanner">📷 OMR Camera Scanner</button>
+      <button data-page="students">♙ Student Records</button>
+      <button data-page="exam">✓ Exam &amp; Answer Key</button>
+      <button data-page="competencies">▤ Competencies</button>
+      <button data-page="analysis">◉ Class Analysis</button>
+      <button data-page="reports">⇩ Reports &amp; Export</button>
+      <button data-page="license">🔐 License &amp; Cloud Sync</button>
+      <button data-page="settings">⚙ Settings / Data</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <button class="mobile-menu secondary" onclick="toggleSidebar()">☰</button>
+        <h1 id="pageTitle" style="display:inline;margin-left:8px">Dashboard</h1>
+        <div class="sub">Android OMR bubble sheet scanner, scoring, and competency mastery analysis</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span id="topbarLicenseBadge" class="license-pill" onclick="goToPage('license')" style="cursor:pointer" title="Click to manage Device License & GCash Activation">Checking License...</span>
+        <button class="success" onclick="goToPage('scanner')">📷 Scan Answer Sheet</button>
+        <button class="secondary" onclick="printOMRSheet()">🖨 Print Answer Sheet</button>
+        <button class="secondary" onclick="openImportModal('students')">Import Students</button>
+      </div>
+    </div>
+
+    <div id="globalExpiryBanner" class="license-banner" style="display:none"></div>
+
+    <!-- DASHBOARD -->
+    <section class="section active" id="dashboard">
+      <div class="cards" id="dashboardCards"></div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>Student Score Distribution</h3>
+          <div class="charts"><canvas id="scoreChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Pass / Fail Distribution</h3>
+          <div class="charts"><canvas id="passChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>Competency Mastery Overview</h3>
+          <div class="charts"><canvas id="masteryChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Class Snapshot</h3>
+          <div id="dashboardSummary" class="reporttext"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OMR CAMERA SCANNER -->
+    <section class="section" id="scanner">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <h3 style="margin:0">📷 Android Back-Camera OMR Answer Sheet Scanner (A, B, C, D)</h3>
+            <div class="small muted" style="margin-top:4px">Capture, perspective-crop, and grade shaded bubble sheets for all 50 students in seconds.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="secondary" onclick="printOMRSheet()">🖨 Print Selected Student OMR Sheet</button>
+            <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Class OMR Sheets</button>
+          </div>
+        </div>
+
+        <div class="enhancement-note">
+          <b>How it works on your Android phone:</b><br>
+          1. Select the student (or enable <b>Auto-Advance Next Student</b> to rapidly scan a stack of 50 papers).<br>
+          2. Tap <b>Start Back Camera</b> (or <b>Native Camera / Photo</b> for maximum megapixel resolution), align the 4 corner black squares inside the frame, and tap <b>Capture Sheet</b>.<br>
+          3. Drag the <b>4 corner handles</b> onto the 4 corner anchor squares of the answer grid, then tap <b>Analyze Shaded Bubbles</b>. Review any highlighted answers and tap <b>Save Score &amp; Next Student</b>.
+        </div>
+
+        <div class="formgrid" style="margin-bottom:12px">
+          <div class="field">
+            <label>Target Student (<span id="scannerProgressBadge">0/0 scanned</span>)</label>
+            <select id="scanStudentSelect" onchange="updateScannerStudentBadge()"></select>
+          </div>
+          <div class="field">
+            <label>Bubble Grid Columns (Layout)</label>
+            <select id="omrColumns" onchange="if(omrImageLoaded) analyzeOMR()">
+              <option value="1">1 Column (Items 1–30 / 1–50)</option>
+              <option value="2" selected>2 Columns (Left &amp; Right halves)</option>
+              <option value="3">3 Columns (Compact 50-item sheet)</option>
+              <option value="4">4 Columns (Compact 60–80 item sheet)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Shading Darkness Sensitivity (<span id="threshValLabel">68</span>%)</label>
+            <input type="range" id="omrSensitivity" min="40" max="90" value="68" oninput="document.getElementById('threshValLabel').textContent=this.value; if(omrImageLoaded) analyzeOMR()">
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnStartCam" onclick="startBackCamera()">📷 Start Back Camera</button>
+          <button id="btnCaptureCam" class="success" onclick="captureCameraFrame()" disabled>📸 Capture Sheet</button>
+          <button id="btnTorch" class="secondary" onclick="toggleTorch()" style="display:none">🔦 Flashlight</button>
+          <button id="btnStopCam" class="danger" onclick="stopBackCamera()" style="display:none">⏹ Stop Camera</button>
+          <label class="secondary" style="cursor:pointer;padding:10px 14px;border-radius:9px;font-weight:600;background:#e9f1fb;color:var(--blue);display:inline-flex;align-items:center;gap:6px">
+            📱 Native Camera / Photo
+            <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none" onchange="handleNativeCameraFile(this)">
+          </label>
+          <button class="secondary" onclick="loadDemoOMRImage()">🧪 Load Sample Shaded Sheet</button>
+        </div>
+
+        <div class="omr-grid" style="margin-top:14px">
+          <!-- LEFT: CAMERA / INTERACTIVE 4-POINT CROPPER -->
+          <div>
+            <div class="camera-stage" id="cameraStage">
+              <video id="omrVideo" playsinline autoplay muted style="display:none"></video>
+              <div class="camera-overlay-guide" id="cameraGuide" style="display:none">
+                <div class="corner-markers"><span>⌜ TOP-LEFT ANCHOR</span><span>TOP-RIGHT ANCHOR ⌝</span></div>
+                <div style="text-align:center;color:#fff;font-size:12px;background:rgba(0,0,0,0.45);padding:4px 8px;border-radius:6px;align-self:center">
+                  Align the 4 corner squares of the bubble box inside the dashed frame
+                </div>
+                <div class="corner-markers"><span>⌞ BOTTOM-LEFT ANCHOR</span><span>BOTTOM-RIGHT ANCHOR ⌟</span></div>
+              </div>
+              <div class="crop-canvas-wrap" id="cropCanvasWrap" style="display:none">
+                <canvas id="omrCropCanvas"></canvas>
+              </div>
+              <div id="cameraPlaceholder" style="color:#9db9d9;text-align:center;padding:30px">
+                <div style="font-size:38px;margin-bottom:8px">📷</div>
+                <b>Back Camera Ready</b><br>
+                <span class="small">Tap "Start Back Camera" or "Native Camera / Photo" to capture a student's answer sheet.</span>
+              </div>
+            </div>
+
+            <div class="toolbar" id="cropToolbar" style="display:none;margin-top:10px">
+              <button class="secondary" onclick="resetCropCorners()">↺ Reset 4 Corners</button>
+              <button class="success" onclick="analyzeOMR()">🔍 Analyze Shaded Bubbles</button>
+              <button class="secondary" onclick="retakeCamera()">📷 Retake Photo</button>
+            </div>
+          </div>
+
+          <!-- RIGHT: WARPED PREVIEW & DETECTED BUBBLES -->
+          <div>
+            <div class="card" style="padding:14px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <b style="font-size:14px">1. Perspective-Corrected Bubble Grid</b>
+                <span class="small muted">Blue boxes = detected A/B/C/D</span>
+              </div>
+              <div style="background:#f1f5fa;border-radius:8px;padding:8px;text-align:center;min-height:120px;display:flex;align-items:center;justify-content:center">
+                <canvas id="omrWarpedCanvas" style="max-width:100%;max-height:240px;border:1px solid var(--border);background:#fff"></canvas>
+              </div>
+            </div>
+
+            <div class="card" style="padding:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+                <b style="font-size:14px">2. Detected Answers (<span id="omrLiveScore">0/0</span>)</b>
+                <label class="small" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+                  <input type="checkbox" id="autoAdvanceStudent" checked> Auto-advance next student
+                </label>
+              </div>
+              <div class="small muted" style="margin-bottom:8px">Tap any dropdown below if you need to manually override a lightly shaded bubble.</div>
+              <div class="detected-bubbles-grid" id="omrDetectedList">
+                <div class="empty" style="grid-column:1/-1;padding:18px">Capture or load a sheet to detect A, B, C, D answers.</div>
+              </div>
+              <div class="toolbar" style="margin-top:12px">
+                <button id="btnSaveOMR" class="success" style="width:100%" onclick="saveScannedAnswers()" disabled>💾 Save Student Score &amp; Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT RECORDS -->
+    <section class="section" id="students">
+      <div class="panel">
+        <h3>Student Records</h3>
+        <div class="toolbar">
+          <input class="searchbox" id="studentSearch" placeholder="Search name or student number..." oninput="renderStudents()">
+          <select id="gradeFilter" onchange="renderStudents()"><option value="">All Grade Levels</option></select>
+          <select id="sectionFilter" onchange="renderStudents()"><option value="">All Sections</option></select>
+          <button onclick="openStudentModal()">+ Add Student</button>
+          <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Answer Sheets</button>
+          <button class="secondary" onclick="exportStudentsCSV()">Export CSV</button>
+          <button class="secondary" onclick="resetStudentFilters()">Reset Filters</button>
+          <div id="advancedStudentFilters" class="enhanced-filter-row">
+            <select id="subjectFilter" aria-label="Filter by subject" onchange="renderStudents()"><option value="">All Subjects</option></select>
+            <select id="dateFilter" aria-label="Filter by exam date" onchange="renderStudents()"><option value="">All Examination Dates</option></select>
+            <select id="performanceFilter" aria-label="Filter by performance level" onchange="renderStudents()">
+              <option value="">All Performance Levels</option>
+              <option>Outstanding</option>
+              <option>Very Satisfactory</option>
+              <option>Satisfactory</option>
+              <option>Fairly Satisfactory</option>
+              <option>Needs Improvement</option>
+            </select>
+            <select id="statusFilter" aria-label="Filter by pass fail status" onchange="renderStudents()">
+              <option value="">All Results</option>
+              <option value="pass">Passed</option>
+              <option value="fail">Failed</option>
+            </select>
+          </div>
+        </div>
+        <div id="filterCountNote" class="small muted" style="margin-bottom:8px"></div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student No.</th>
+                <th>Name</th>
+                <th>Grade</th>
+                <th>Section</th>
+                <th>Subject</th>
+                <th>Score</th>
+                <th>%</th>
+                <th>Level</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXAM & ANSWER KEY -->
+    <section class="section" id="exam">
+      <div class="panel">
+        <h3>Answer Key &amp; Examination Configuration</h3>
+        <div class="formgrid">
+          <div class="field"><label>Exam Title</label><input id="examTitle" placeholder="e.g. Term 1 Examination"></div>
+          <div class="field"><label>Subject</label><input id="examSubject" placeholder="Subject"></div>
+          <div class="field"><label>Examination Date</label><input type="date" id="examDate"></div>
+          <div class="field"><label>Passing Percentage (%)</label><input id="passingScore" type="number" min="0" max="100" value="75"></div>
+          <div class="field"><label>Grade Level</label><input id="examGrade" placeholder="Grade 12"></div>
+          <div class="field"><label>Section</label><input id="examSection" placeholder="Section"></div>
+          <!-- Number of Test Items Preset & Customizer -->
+          <div class="field">
+            <label>Number of Test Items (Questionnaire Preset)</label>
+            <select id="testItemCountSelect" onchange="handleTestItemPresetChange(this.value)">
+              <option value="15">15 Items Test Questionnaire</option>
+              <option value="20">20 Items Test Questionnaire</option>
+              <option value="30" selected>30 Items Test Questionnaire</option>
+              <option value="45">45 Items Test Questionnaire</option>
+              <option value="60">60 Items Test Questionnaire</option>
+              <option value="80">80 Items Test Questionnaire</option>
+              <option value="custom">Custom Item Count...</option>
+            </select>
+          </div>
+          <div class="field" id="customItemCountWrap" style="display:none">
+            <label>Custom Number of Test Items (1–200)</label>
+            <div style="display:flex;gap:6px">
+              <input id="customTestItemCount" type="number" min="1" max="200" value="30" placeholder="Enter item count">
+              <button type="button" class="secondary" onclick="applyCustomTestItemCount()">Apply</button>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button onclick="saveExamConfig()">Save Exam Settings</button>
+          <button class="secondary" onclick="openAnswerKeyModal()">Edit Answer Key &amp; Competencies</button>
+          <button class="secondary" onclick="openImportModal('answers')">Import Student Answers</button>
+          <button class="secondary" onclick="downloadAnswerTemplate()">Download Answer Template</button>
+          <button class="secondary" onclick="downloadStudentTemplate()">Download Student List Template</button>
+          <button class="secondary" onclick="printOMRSheet()">🖨 Print Answer Sheet</button>
+        </div>
+        <div class="filehint">Answer-import headers: <b>StudentNumber, Q1, Q2, Q3...</b> (one student per row). Configure answer keys and competency mapping in the Answer Key editor.</div>
+      </div>
+
+      <!-- EDITABLE SCHOOL LETTERHEAD & DUAL LOGO CUSTOMIZER -->
+      <div class="panel" style="margin-top:16px">
+        <h3>School Letterhead &amp; Editable Document Header</h3>
+        <div class="enhancement-note">
+          Customize your school letterhead and add up to <b>2 school logos via image URL links</b>. Select a document header preset (e.g., <b>Exam Sheet</b>, <b>Grade Record</b>, <b>Attendance Log</b>, or <b>Certificate</b>) or click directly on any text line in the live letterhead preview below to edit it inline. This letterhead automatically appears on printed sheets and official documents.
+        </div>
+
+        <div class="formgrid">
+          <div class="field">
+            <label>Document Header Preset</label>
+            <select id="letterheadDocPreset" onchange="applyLetterheadPreset(this.value)">
+              <option value="EXAMINATION ANSWER SHEET">Exam Sheet (Examination Answer Sheet)</option>
+              <option value="OFFICIAL GRADE RECORD">Grade Record (Official Grade Record)</option>
+              <option value="STUDENT ATTENDANCE LOG">Attendance Log (Student Attendance Log)</option>
+              <option value="CERTIFICATE OF ACHIEVEMENT">Certificate (Certificate of Achievement)</option>
+              <option value="CUSTOM">Custom Document Header...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Custom Document Header Title</label>
+            <input id="lhDocType" placeholder="e.g. EXAMINATION ANSWER SHEET" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>Department / Governing Header (Line 1)</label>
+            <input id="lhLine1" placeholder="e.g. Republic of the Philippines • Department of Education" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>School / Institution Name (Line 2)</label>
+            <input id="lhSchoolName" placeholder="e.g. SAINT MARY NATIONAL HIGH SCHOOL" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>School Address / Subtitle (Line 3)</label>
+            <input id="lhAddress" placeholder="e.g. Academic District • School ID: 300123" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>School Year / Term Subtitle (Line 4)</label>
+            <input id="lhSubtext" placeholder="e.g. School Year 2026–2027 • Senior High School Department" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>Left School Logo Image Link (URL)</label>
+            <input id="lhLogoLeftUrl" type="url" placeholder="https://example.com/school-logo-left.png" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>Right School / Seal Logo Image Link (URL)</label>
+            <input id="lhLogoRightUrl" type="url" placeholder="https://example.com/department-logo-right.png" oninput="syncLetterheadFromInputs()">
+          </div>
+          <div class="field">
+            <label>Logo Size (px)</label>
+            <input id="lhLogoSize" type="number" min="40" max="140" value="72" oninput="syncLetterheadFromInputs()">
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button onclick="saveLetterheadSettings()">💾 Save Letterhead Settings</button>
+          <button class="secondary" onclick="printStandaloneDocument()">🖨 Print Standalone Document with Letterhead</button>
+          <button class="secondary" onclick="resetLetterheadDefaults()">↺ Reset Default Letterhead</button>
+        </div>
+
+        <!-- LIVE INTERACTIVE LETTERHEAD PREVIEW -->
+        <div class="letterhead-preview-box" id="letterheadPreviewBox">
+          <div class="letterhead-banner">
+            <div class="letterhead-logo-slot" id="lhPreviewLeftSlot" title="Left School Logo">
+              <span class="small muted" style="text-align:center;font-size:10px">Left Logo</span>
+            </div>
+            <div class="letterhead-center-text">
+              <div id="lhEditableLine1" contenteditable="true" style="font-size:12px;color:#334155" oninput="syncLetterheadFromEditable()">Republic of the Philippines • Department of Education</div>
+              <div id="lhEditableSchool" contenteditable="true" style="font-size:18px;font-weight:800;letter-spacing:0.4px;margin:2px 0" oninput="syncLetterheadFromEditable()">NATIONAL HIGH SCHOOL OF EXCELLENCE</div>
+              <div id="lhEditableAddress" contenteditable="true" style="font-size:12px;color:#475569" oninput="syncLetterheadFromEditable()">Academic Avenue, Cebu City • School ID: 302415</div>
+              <div id="lhEditableSubtext" contenteditable="true" style="font-size:11.5px;font-weight:600;color:#1e293b;margin-top:2px" oninput="syncLetterheadFromEditable()">School Year 2026–2027 • Senior High School Department</div>
+              <div>
+                <span class="letterhead-doc-badge" id="lhEditableDocType" contenteditable="true" oninput="syncLetterheadFromEditable()">EXAMINATION ANSWER SHEET</span>
+              </div>
+            </div>
+            <div class="letterhead-logo-slot" id="lhPreviewRightSlot" title="Right School Logo">
+              <span class="small muted" style="text-align:center;font-size:10px">Right Logo</span>
+            </div>
+          </div>
+          <div class="small muted" style="text-align:center">
+            Tip: Click directly on any line above to edit the letterhead text, or paste image URLs above to display left and right logos.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h3>Exam Processing Summary</h3>
+        <div id="examSummary" class="reporttext"></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px" id="itemAnalysisPanel">
+        <h3>Item Analysis — Question-Level Difficulty &amp; Discrimination</h3>
+        <div class="enhancement-note">
+          <b>Facility Index (p):</b> Percentage of students who answered correctly.<br>
+          <b>Discrimination Index (D):</b> Difference in facility between the top 27% and bottom 27% of scorers (&ge;0.30 = Good discrimination; &lt;0.15 = Needs review/ambiguous).
+        </div>
+        <div class="toolbar">
+          <button class="secondary" onclick="exportItemAnalysisCSV()">Export Item Analysis CSV</button>
+          <button class="secondary" onclick="exportItemAnalysisExcel()">Export Item Analysis Excel</button>
+        </div>
+        <div class="tablewrap">
+          <table class="item-analysis-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Competency</th>
+                <th>Key</th>
+                <th>Answered</th>
+                <th>Correct</th>
+                <th>Incorrect / Blank</th>
+                <th>Facility (%)</th>
+                <th>Discrimination (D)</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="itemAnalysisTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPETENCIES -->
+    <section class="section" id="competencies">
+      <div class="panel">
+        <h3>Competency Mastery Analysis</h3>
+        <div class="toolbar">
+          <button onclick="refreshAll()">Recalculate Analysis</button>
+          <button class="secondary" onclick="downloadReport('most')">Export Most Learned</button>
+          <button class="secondary" onclick="downloadReport('least')">Export Least Learned</button>
+        </div>
+        <div class="grid2">
+          <div>
+            <h3>Most Learned (Highest Mastery)</h3>
+            <div id="mostLearned"></div>
+          </div>
+          <div>
+            <h3>Least Learned (Lowest Mastery)</h3>
+            <div id="leastLearned"></div>
+          </div>
+        </div>
+        <h3 style="margin-top:22px">All Competencies</h3>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Competency</th>
+                <th>Items</th>
+                <th>Correct Responses</th>
+                <th>Incorrect Responses</th>
+                <th>Response Count</th>
+                <th>Mastery</th>
+                <th>Classification</th>
+              </tr>
+            </thead>
+            <tbody id="competencyTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASS ANALYSIS -->
+    <section class="section" id="analysis">
+      <div class="panel">
+        <h3>Automatic Class Performance Interpretation</h3>
+        <div class="toolbar">
+          <button onclick="refreshAll()">Generate / Refresh Analysis</button>
+          <button class="secondary" onclick="downloadReport('analysis')">Download Analysis PDF</button>
+        </div>
+        <div id="classAnalysis" class="reporttext"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Student Score Distribution Curve (Ranked)</h3>
+        <div class="charts"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Student Ranking</h3>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Student</th>
+                <th>Student No.</th>
+                <th>Section</th>
+                <th>Score</th>
+                <th>Percentage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS & EXPORT -->
+    <section class="section" id="reports">
+      <div class="panel">
+        <h3>Reports &amp; Export Center</h3>
+        <p class="muted">Select a report type to preview and export as Excel (.xlsx), CSV (.csv), or print-ready PDF (.pdf).</p>
+        <div class="toolbar">
+          <button onclick="downloadReport('individual')">Individual Student Report</button>
+          <button onclick="downloadReport('class')">Class Results</button>
+          <button onclick="downloadReport('ranking')">Student Ranking</button>
+          <button onclick="downloadReport('most')">Most Learned Competencies</button>
+          <button onclick="downloadReport('least')">Least Learned Competencies</button>
+          <button onclick="downloadReport('mastery')">Competency Mastery</button>
+          <button onclick="downloadReport('analysis')">Class Analysis</button>
+        </div>
+        <div class="toolbar">
+          <button class="secondary" onclick="exportExcel()">Export Full Workbook (All Sheets Excel)</button>
+          <button class="secondary" onclick="exportAllCSV()">Export Class CSV</button>
+          <button class="secondary" onclick="exportPDF('class')">Export Class Report PDF</button>
+          <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Student OMR Answer Sheets</button>
+          <button class="secondary" onclick="printStandaloneDocument()">🖨 Print Custom Letterhead Document (Grade/Attendance/Certificate)</button>
+        </div>
+        <div class="field" style="max-width:420px;margin-top:8px">
+          <label>Select student for individual report</label>
+          <select id="reportStudent"></select>
+        </div>
+        <div class="resultbox" id="reportPreview">Select a report button above to preview and download exports.</div>
+      </div>
+    </section>
+
+    <!-- LICENSE, DEVICE SHARON HASH & AUTOMATED DATABASE CLOUD SYNC -->
+    <section class="section" id="license">
+      <!-- USER-FRIENDLY SELF-SERVICE GCASH ACTIVATION & CLOUD STATUS (ALWAYS ACCESSIBLE TO TEACHERS/USERS) -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div>
+            <h3 style="margin:0">💳 Quick GCash Activation &amp; Automated Cloud Status</h3>
+            <div class="small muted" style="margin-top:4px">
+              Easy 1-click GCash renewal, instant license status verification from DataBase, and automatic cloud backup protection.
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="success" onclick="openGCashActivationModal()">💳 Pay via GCash &amp; Activate</button>
+            <button type="button" class="secondary" onclick="checkRemoteLicenseAndAutoSync(true)">🔄 Check License &amp; Sync Now</button>
+            <a href="Sync_and_GCash_Payment_Guide.html" target="_blank" style="text-decoration:none">
+              <button type="button" class="secondary">📘 Easy User Guide</button>
+            </a>
+          </div>
+        </div>
+
+        <!-- 3-STEP VISUAL USER-FRIENDLY ACTIVATION & SYNC BAR -->
+        <div class="cards" style="grid-template-columns:repeat(3, minmax(0, 1fr));margin:14px 0 6px">
+          <div class="card">
+            <div class="stat-label">Step 1 • Your License Status</div>
+            <div class="stat-value" style="font-size:16px;line-height:1.35" id="userFriendlyLicCard">Checking...</div>
+            <div class="stat-foot" id="userFriendlyLicFoot">Automatic cloud &amp; local verification active</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Step 2 • Automated Cloud Sync</div>
+            <div class="stat-value" style="font-size:16px;line-height:1.35" id="userFriendlySyncCard">Standby</div>
+            <div class="stat-foot" id="userFriendlySyncFoot">Auto-saves Answer Key, Letterhead &amp; Thresholds</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Step 3 • Device Security ID</div>
+            <div class="stat-value" style="font-size:16px;line-height:1.35" id="userFriendlyDeviceCard">Protected (SHARON)</div>
+            <div class="stat-foot">Hardware-bound cryptographic User ID</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEVELOPER ACCESS GATE (LOCKED BY DEFAULT UNTIL SHARON ACCESS CODE IS VERIFIED) -->
+      <div class="panel" id="developerLockGate" style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <h3 style="margin:0">🔒 Developer &amp; Administrator Console Gate</h3>
+            <div class="small muted" style="margin-top:4px">
+              Advanced backend configuration (DataBase endpoint URL, Registered User Counter, Expiry Control, and Merchant GCash settings) is locked for security. Enter the Developer Access Code to unlock.
+            </div>
+          </div>
+          <span class="badge warn">LOCKED • DEVELOPER ONLY</span>
+        </div>
+
+        <div class="enhancement-note" style="margin-top:12px">
+          <b>Security Notice:</b> Access verification uses one-way <b>SHARON cryptographic hashing</b>. No plaintext password is stored in the client source code.
+        </div>
+
+        <div class="formgrid" style="margin-top:12px;grid-template-columns:2fr 1fr">
+          <div class="field">
+            <label>Developer Access Code</label>
+            <input id="devAccessCodeInput" type="password" placeholder="Enter Developer Access Code..." onkeydown="if(event.key==='Enter') verifyDeveloperAccessCode()">
+          </div>
+          <div class="field" style="justify-content:flex-end">
+            <label>&nbsp;</label>
+            <button type="button" onclick="verifyDeveloperAccessCode()">🔓 Unlock Developer Console</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROTECTED CONTENT (HIDDEN UNTIL DEVELOPER ACCESS CODE IS VERIFIED) -->
+      <div id="licenseProtectedContent" style="display:none;margin-top:16px">
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <h3 style="margin:0">🔐 Automatic Device Hardware ID (SHARON), Registered User Counter &amp; DataBase Sync</h3>
+              <div class="small muted" style="margin-top:4px">Automatic cross-platform hardware fingerprinting (Android, Apple iOS/iPadOS, Windows/macOS/Linux PC), SHARON User ID generation, subscription expiry enforcement, and automated DataBase synchronization.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="danger" onclick="lockDeveloperSection()">🔒 Lock Console</button>
+              <a href="Sync_and_GCash_Payment_Guide.html" target="_blank" style="text-decoration:none">
+                <button type="button" class="secondary">📘 Open DataBase &amp; GCash Guide</button>
+              </a>
+              <button type="button" class="success" onclick="openGCashActivationModal()">💳 Activate via GCash</button>
+            </div>
+          </div>
+
+          <div class="enhancement-note">
+            <b>Automatic Cross-Platform Device User ID Engine:</b> Automatically harvests multi-layer hardware entropy across <b>Android Smartphones/Tablets</b>, <b>Apple iPhones/iPads</b>, and <b>Windows/macOS/Linux PCs</b>—combining High-Entropy User-Agent Client Hints (OS version, device model, CPU architecture), WebGL GPU Vendor/Renderer hardware strings, AudioContext hardware oscillator signature, Canvas 2D sub-pixel rendering hash, CPU core count, RAM tier, screen geometry, and a persistent device UUID—then converts it automatically into a <b>64-character SHARON User ID</b> and transmits it directly to your DataBase backend server.
+          </div>
+
+          <!-- REGISTERED DATABASE USER COUNTER & DEVICE STATS -->
+          <div class="cards" style="grid-template-columns:repeat(3, minmax(0, 1fr));margin:14px 0">
+            <div class="card">
+              <div class="stat-label">Registered DataBase Users</div>
+              <div class="stat-value" id="dbRegisteredUserCount">—</div>
+              <div class="stat-foot" id="dbUserCountFoot">Click "Refresh User Count" to query DataBase</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Detected Device Platform</div>
+              <div class="stat-value" style="font-size:16px;line-height:1.35" id="devPlatformCardValue">Detecting...</div>
+              <div class="stat-foot" id="devHardwareSignalsFoot">Multi-signal hardware fingerprint active</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Auto-Registration Status</div>
+              <div class="stat-value" style="font-size:16px;line-height:1.35" id="dbAutoRegStatusCard">Ready</div>
+              <div class="stat-foot">Automatically registers SHARON User ID on connect</div>
+            </div>
+          </div>
+
+          <div class="formgrid">
+            <div class="field">
+              <label>Detected Platform / Device Architecture</label>
+              <input id="devPlatformDisplay" readonly>
+            </div>
+            <div class="field">
+              <label>Optional Hardware Serial / IMEI / MAC Override</label>
+              <input id="devRawHardwareInput" placeholder="Auto-harvested (or enter IMEI / MAC Address)" oninput="recomputeDeviceHash()">
+            </div>
+            <div class="field">
+              <label>Account User Email / Identifier Label</label>
+              <input id="gsUserAccount" placeholder="teacher@school.edu.ph" onchange="scheduleAutoCloudSync()">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label>Generated Device SHARON Code (Unique DataBase User ID)</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <div id="devSha256Output" class="hash-box" style="flex:1">Computing SHARON CODE...</div>
+              <button type="button" class="secondary" onclick="copyDeviceHash()">📋 Copy User ID</button>
+              <button type="button" class="secondary" onclick="recomputeDeviceHash(true)">↻ Re-Harvest Device ID</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBSCRIPTION EXPIRY & GCASH ACTIVATION -->
+        <div class="panel" style="margin-top:16px">
+          <h3>⏳ License Expiry Control &amp; GCash Full-Feature Activation</h3>
+          <div class="formgrid">
+            <div class="field">
+              <label>License Status</label>
+              <input id="licStatusDisplay" readonly>
+            </div>
+            <div class="field">
+              <label>Feature Expiry Date (Trial / Subscription End)</label>
+              <input type="date" id="licExpiryDate" onchange="updateLicenseExpiryDate()">
+            </div>
+            <div class="field">
+              <label>Required Renewal Fee (PHP)</label>
+              <input type="number" id="licRequiredAmount" min="1" value="299" onchange="updateLicenseExpiryDate()">
+            </div>
+            <div class="field">
+              <label>Merchant GCash Number</label>
+              <input id="licMerchantGcash" value="0968-704-2059" onchange="updateLicenseExpiryDate()">
+            </div>
+            <div class="field">
+              <label>Merchant GCash Account Name</label>
+              <input id="licMerchantName" value="Exam Analyzer Academic Solutions" onchange="updateLicenseExpiryDate()">
+            </div>
+            <div class="field">
+              <label>Admin / Merchant Activation Secret (For Key Verification)</label>
+              <input id="licAdminSecret" type="password" value="EXAMPRO2026" onchange="updateLicenseExpiryDate()">
+            </div>
+          </div>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="success" onclick="openGCashActivationModal()">💳 Pay via GCash &amp; Enter Activation Code</button>
+            <button class="secondary" onclick="simulateExpiredLicense()">🧪 Simulate Expiry (Test Lock)</button>
+            <button class="secondary" onclick="extendTrial7Days()">+7 Days Trial</button>
+          </div>
+          <div class="small muted">
+            <b>Protected Premium Features Disabled Upon Expiry:</b> OMR Camera Sheet Scanning &amp; Grading, Multi-Sheet Excel/PDF Report Exports, and Cloud DataBase Synchronization.
+          </div>
+        </div>
+
+        <!-- AUTOMATED DATABASE CLOUD SYNCHRONIZATION -->
+        <div class="panel" style="margin-top:16px">
+          <h3>☁️ Automated DataBase Cloud Synchronization (Background Auto-Sync &amp; User Count)</h3>
+          <p class="small muted">
+            Automatically synchronizes your <b>Device User ID</b>, <b>User Account</b>, <b>License Status</b>, and your three configuration datasets:
+            <b>1) Answer Key &amp; Examination Configuration</b>, <b>2) School Letterhead &amp; Editable Document Header</b>, and <b>3) Mastery Classification Thresholds</b> to your DataBase server whenever changes are saved or when internet connectivity is restored.
+          </p>
+          <div class="formgrid">
+            <div class="field wide">
+              <label>Database Script Web App URL (<code>https://.../exec</code>)</label>
+              <input id="gsWebAppUrl" type="url" value="https://script.google.com/macros/s/AKfycby5kyqeyshDsDYCZaEk-M-VXQNz2E2bpLY2fyws_xagMaRZLMjaVGEkYnEU_2B0UZdX0g/exec" placeholder="Paste your deployed Database Script Web App URL here..." onchange="handleWebAppUrlUpdated()">
+            </div>
+            <div class="field">
+              <label>Target DataBase Table / Tab Name</label>
+              <input id="gsSheetName" value="UserConfigs" onchange="scheduleAutoCloudSync()">
+            </div>
+            <div class="field">
+              <label>Automatic Background Sync Mode</label>
+              <select id="gsAutoSyncEnabled" onchange="toggleAutoCloudSyncMode(this.value)">
+                <option value="true" selected>Enabled (Auto-Sync on Save, Startup &amp; Reconnect)</option>
+                <option value="false">Manual Sync Only</option>
+              </select>
+            </div>
+            <div class="field wide">
+              <label>Last Sync Status</label>
+              <input id="gsLastSyncStatus" readonly value="Not yet synchronized">
+            </div>
+          </div>
+          <div class="toolbar" style="margin-top:12px">
+            <button onclick="syncToGoogleSheets()">☁️ Sync Now to DataBase</button>
+            <button class="secondary" onclick="fetchRegisteredDatabaseUserCount(true)">👥 Refresh Registered User Count</button>
+            <button class="secondary" onclick="loadFromGoogleSheets()">⬇️ Pull User Datasets from DataBase</button>
+            <button class="secondary" onclick="previewGoogleSheetPayload()">👁 Preview Sync JSON Payload</button>
+            <a href="Sync_and_GCash_Payment_Guide.html" target="_blank" style="text-decoration:none">
+              <button type="button" class="secondary">📘 Step-by-Step Setup &amp; Payment Guide</button>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS / DATA -->
+    <section class="section" id="settings">
+      <div class="panel">
+        <h3>Data Import / Backup / Reset</h3>
+        <div class="toolbar">
+          <button onclick="openImportModal('students')">Import Students (Excel/CSV)</button>
+          <button onclick="openImportModal('answers')">Import Answers (Excel/CSV)</button>
+          <button class="secondary" onclick="backupJSON()">Download Backup (JSON)</button>
+          <button class="secondary" onclick="restoreJSON()">Restore JSON Backup</button>
+          <button class="danger" onclick="resetData()">Reset / Restore Sample Data</button>
+        </div>
+        <div class="data-safety-banner">
+          <b>Backup reminder:</b> This application stores data locally in your browser (<code>localStorage</code>) on this device. Download a JSON backup regularly before clearing browser data, switching computers, or resetting the application.
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h3>Mastery Classification Thresholds</h3>
+        <div class="formgrid">
+          <div class="field"><label>Highly Mastered minimum (%)</label><input id="thresholdHigh" type="number" min="0" max="100" value="90"></div>
+          <div class="field"><label>Mastered minimum (%)</label><input id="thresholdMastered" type="number" min="0" max="100" value="75"></div>
+          <div class="field"><label>Nearly Mastered minimum (%)</label><input id="thresholdNearly" type="number" min="0" max="100" value="50"></div>
+          <div class="field"><label>Low Mastery minimum (%)</label><input id="thresholdLow" type="number" min="0" max="100" value="30"></div>
+        </div>
+        <button style="margin-top:12px" onclick="saveThresholds()">Save Thresholds</button>
+      </div>
+    </section>
+
+    <div class="footer-note">Examination Results Analyzer &amp; OMR Camera Scanner • Local Browser Edition</div>
+  </main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modalbody">
+    <div class="modalhead">
+      <h3 id="modalTitle">Form</h3>
+      <button class="secondary" onclick="closeModal()">Close</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="script.js" defer></script>
+<!--
+<script>
+</script>
+-->
+</body>
+</html>
