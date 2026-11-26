@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Guide: DataBase Synchronization &amp; GCash Activation</title>
+<style>
+  :root {
+    --blue: #1759a8;
+    --navy: #0f294a;
+    --gcash: #007dfe;
+    --green: #15803d;
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #fff;
+    padding: 36px 24px;
+    text-align: center;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 26px; }
+  .hero p { margin: 0 auto; max-width: 740px; color: #cbd5e1; font-size: 14.5px; }
+  .container {
+    max-width: 960px;
+    margin: 24px auto 48px;
+    padding: 0 18px;
+  }
+  .toc {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .toc a {
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 9px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--blue);
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 18px rgba(15, 41, 74, 0.05);
+  }
+  h2 {
+    margin-top: 0;
+    color: var(--navy);
+    font-size: 20px;
+    border-bottom: 2px solid #eff6ff;
+    padding-bottom: 8px;
+  }
+  h3 { color: #0f172a; font-size: 16px; margin-top: 18px; }
+  .step-badge {
+    display: inline-block;
+    background: var(--blue);
+    color: #fff;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
+  .step-badge.gcash { background: var(--gcash); }
+  .step-badge.green { background: var(--green); }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .copy-btn {
+    background: var(--blue);
+    color: #fff;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .note {
+    background: #eff6ff;
+    border-left: 4px solid var(--blue);
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    margin: 12px 0;
+  }
+  .warn {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    margin: 12px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    text-align: left;
+  }
+  th { background: #f8fafc; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📘 DataBase Cloud Synchronization &amp; GCash Activation Guide</h1>
+  <p>Complete step-by-step instructions for binding your Android, Apple, or PC Device SHA-256 User ID to your DataBase, counting registered users, backing up your Examination Configurations, earning ₱50 referral discounts, and activating full functionality via GCash.</p>
+</div>
+
+<div class="container">
+  <div class="toc">
+    <a href="#device-id">1. Cross-Platform Device ID &amp; SHA-256 User ID</a>
+    <a href="#database-sync">2. DataBase Synchronization Setup</a>
+    <a href="#database-script">3. Copyable Database Script Backend</a>
+    <a href="#gcash-payment">4. GCash Payment, ₱50 Referral Discount &amp; Activation</a>
+  </div>
+
+  <!-- SECTION 1: DEVICE HARDWARE DETECTION & SHA-256 HASHING -->
+  <div class="card" id="device-id">
+    <h2>1. Understanding Automatic Device Identification &amp; SHA-256 Hashing</h2>
+    <p>Each device running <b>ExamAsnwer_Checkerv2.0.html</b> is automatically identified using a multi-signal cross-platform hardware fingerprint converted into a unique <b>64-character SHA-256 Hash Code</b>. This SHA-256 hash acts as your permanent <b>User ID</b> in the DataBase and automatically registers every unique user device so the system can count total registered users.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Device Platform</th>
+          <th>Automatic Multi-Signal Hardware Entropy Collected</th>
+          <th>Optional Manual Override</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Android Smartphones &amp; Tablets</b></td>
+          <td>Android OS &amp; Device Model (UA Client Hints), Adreno/Mali WebGL GPU Renderer, AudioContext DSP signature, Canvas 2D sub-pixel hash, CPU cores, RAM tier, screen geometry, and persistent device UUID.</td>
+          <td>Optional 15-digit IMEI or Android ID</td>
+        </tr>
+        <tr>
+          <td><b>Apple iPhone &amp; iPad (iOS / iPadOS)</b></td>
+          <td>Apple iOS/iPadOS platform signature, Apple GPU WebGL renderer, AudioContext hardware oscillator signature, Retina screen DPR/resolution, timezone, and persistent device UUID.</td>
+          <td>Optional IMEI / Device Serial Number</td>
+        </tr>
+        <tr>
+          <td><b>Windows / macOS / Linux PCs</b></td>
+          <td>OS Architecture &amp; Bitness (x86/ARM 64-bit), NVIDIA/AMD/Intel/Apple Silicon WebGL GPU Renderer, CPU logical cores, RAM tier, AudioContext &amp; Canvas 2D hashes, and persistent device UUID.</td>
+          <td>Optional Network MAC Address or Motherboard UUID</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>Privacy Protection:</b> Raw hardware identifiers are processed locally inside your browser using the Web Crypto <code>SHA-256</code> engine and are never transmitted in plain text. Only the one-way 64-character SHA-256 User ID is sent to your DataBase.
+    </div>
+  </div>
+
+  <!-- SECTION 2: DATABASE SYNCHRONIZATION -->
+  <div class="card" id="database-sync">
+    <h2>2. Step-by-Step: DataBase Synchronization &amp; Registered User Counter</h2>
+    <p>Follow these steps once to connect <b>ExamAsnwer_Checkerv2.0.html</b> to your DataBase so it automatically registers each device's SHA-256 User ID, counts total registered users, and saves your three configuration datasets:</p>
+    <ul>
+      <li><b>Dataset 1:</b> Answer Key &amp; Examination Configuration (exam title, subject, date, passing score, item count, competencies, and answer key mapping).</li>
+      <li><b>Dataset 2:</b> School Letterhead &amp; Editable Document Header (school name, governing header, address, document title, and left/right school logo links).</li>
+      <li><b>Dataset 3:</b> Mastery Classification Thresholds (Highly Mastered, Mastered, Nearly Mastered, and Low Mastery percentages).</li>
+    </ul>
+
+    <h3><span class="step-badge">Step 1</span> Create Your DataBase &amp; Open the Script Editor</h3>
+    <ol>
+      <li>Log in to your cloud workspace and create a new blank database table.</li>
+      <li>Name the database <b>Exam Analyzer Cloud Sync</b>.</li>
+      <li>In the top menu, click <b>Extensions &rarr; Apps Script</b> to open the Database Script Editor.</li>
+    </ol>
+
+    <h3><span class="step-badge">Step 2</span> Paste &amp; Deploy the Database Script Backend</h3>
+    <ol>
+      <li>Delete any existing placeholder code in <code>Code.gs</code> and paste the complete script from <b>Section 3</b> below.</li>
+      <li>Click the <b>Save</b> icon (or press <code>Ctrl + S</code>).</li>
+      <li>Click <b>Deploy &rarr; New deployment</b>.</li>
+      <li>Click the gear icon next to <i>Select type</i> and choose <b>Web app</b>.</li>
+      <li>Set <b>Execute as</b> to <b>Me</b>.</li>
+      <li>Set <b>Who has access</b> to <b>Anyone</b> (required so your browser app can send and retrieve JSON records without CORS errors).</li>
+      <li>Click <b>Deploy</b>, authorize the requested permissions, and copy the generated <b>Web App URL</b> (ending in <code>/exec</code>).</li>
+    </ol>
+
+    <h3><span class="step-badge">Step 3</span> Connect in ExamAsnwer_Checkerv2.0.html</h3>
+    <ol>
+      <li>Open <b>ExamAsnwer_Checkerv2.0.html</b> and navigate to <b>🔐 License &amp; Cloud Sync</b> in the left sidebar.</li>
+      <li>Unlock the <b>Developer &amp; Administrator Console</b> using your Developer Access Code.</li>
+      <li>Confirm your <b>Device SHA-256 Hash Code (Unique DataBase User ID)</b> is displayed, and enter your <b>Account User Email / Identifier Label</b>.</li>
+      <li>Paste your copied <b>Database Script Web App URL</b> into the <i>Database Script Web App URL</i> field.</li>
+      <li>Click <b>☁️ Sync Now to DataBase</b> to upload your datasets and automatically register your device in the <b>Registered DataBase Users</b> counter. To restore your settings on the same device later, click <b>⬇️ Pull User Datasets from DataBase</b>.</li>
+    </ol>
+  </div>
+
+  <!-- SECTION 3: DATABASE SCRIPT CODE -->
+  <div class="card" id="database-script">
+    <h2>3. Complete Database Script Backend Code (<code>Code.gs</code>)</h2>
+    <p>Copy and paste this script into your Database Script Editor (<code>Extensions &rarr; Apps Script</code>):</p>
+    <button class="copy-btn" onclick="copyAppsScript()">📋 Copy Database Script Code</button>
+    <pre id="appsScriptBlock">function doPost(e) {
+  try {
+    var body = JSON.parse(e.postData.contents);
+    var sheetName = body.sheetName || 'UserConfigs';
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      sheet.appendRow([
+        'LastUpdated',
+        'DeviceSHA256_UserID',
+        'UserAccount',
+        'DevicePlatform',
+        'LicenseStatus',
+        'ExpiryDate',
+        'GCashRefNo',
+        'ReferralCode',
+        'ReferredByCode',
+        'SuccessfulReferrals',
+        'NetPayableAmount',
+        'AnswerKey_ExamConfig_JSON',
+        'Letterhead_Header_JSON',
+        'Mastery_Thresholds_JSON'
+      ]);
+      sheet.getRange(1, 1, 1, 14).setFontWeight('bold').setBackground('#e2e8f0');
+    }
+
+    var userId = String(body.deviceSha256Hash || '').trim();
+    if (!userId) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'error',
+        message: 'Missing Device SHA-256 User ID'
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var data = sheet.getDataRange().getValues();
+    var targetRow = -1;
+    for (var i = 1; i &lt; data.length; i++) {
+      if (String(data[i][1]).trim() === userId) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+
+    var lic = body.licenseStatus || {};
+    var ref = body.referralInfo || {};
+    var ds = body.datasets || {};
+    var existingRow = targetRow &gt; 0 ? data[targetRow - 1] : [];
+
+    // Count how many ACTIVE users in the database were referred by this user's ReferralCode
+    var myRefCode = String(ref.referralCode || existingRow[7] || ('REF-' + userId.slice(0, 8))).trim().toUpperCase();
+    var cloudRefCount = 0;
+    for (var r = 1; r &lt; data.length; r++) {
+      var rowStatus = String(data[r][4] || '').trim().toUpperCase();
+      var rowReferredBy = String(data[r][8] || '').trim().toUpperCase();
+      var rowUserId = String(data[r][1] || '').trim();
+      if (rowUserId !== userId &amp;&amp; rowStatus === 'ACTIVE' &amp;&amp; rowReferredBy === myRefCode) {
+        cloudRefCount++;
+      }
+    }
+    var effectiveRefCount = Math.max(Number(ref.successfulReferralCount || 0), cloudRefCount);
+    var netPayable = (ref.netPayableAmount !== undefined) ? ref.netPayableAmount : (lic.requiredAmount || 299);
+
+    var rowValues = [
+      body.timestamp || new Date().toISOString(),
+      userId,
+      body.userAccount || existingRow[2] || '',
+      body.devicePlatform || existingRow[3] || '',
+      lic.isActivated ? 'ACTIVE' : (existingRow[4] === 'ACTIVE' ? 'ACTIVE' : 'TRIAL/EXPIRED'),
+      lic.expiryDate || existingRow[5] || '',
+      lic.gcashRefNo || existingRow[6] || '',
+      myRefCode,
+      ref.referredByCode || existingRow[8] || '',
+      effectiveRefCount,
+      netPayable,
+      ds.answerKeyAndExamConfig ? JSON.stringify(ds.answerKeyAndExamConfig) : (existingRow[11] || ''),
+      ds.schoolLetterheadAndHeader ? JSON.stringify(ds.schoolLetterheadAndHeader) : (existingRow[12] || ''),
+      ds.masteryClassificationThresholds ? JSON.stringify(ds.masteryClassificationThresholds) : (existingRow[13] || '')
+    ];
+
+    if (targetRow &gt; 0) {
+      sheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+    }
+
+    var totalUsers = countUniqueRegisteredUsers(sheet);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      action: targetRow &gt; 0 ? 'updated' : 'inserted',
+      deviceSha256Hash: userId,
+      cloudReferralCount: effectiveRefCount,
+      totalRegisteredUsers: totalUsers
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function countUniqueRegisteredUsers(sheet) {
+  if (!sheet) return 0;
+  var data = sheet.getDataRange().getValues();
+  var seen = {};
+  var count = 0;
+  for (var i = 1; i &lt; data.length; i++) {
+    var uid = String(data[i][1] || '').trim();
+    if (uid &amp;&amp; !seen[uid]) {
+      seen[uid] = true;
+      count++;
+    }
+  }
+  return count;
+}
+
+function doGet(e) {
+  try {
+    var action = String(e.parameter.action || 'GET_USER_CONFIG').trim();
+    var sheetName = e.parameter.sheetName || 'UserConfigs';
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(sheetName);
+    var totalUsers = countUniqueRegisteredUsers(sheet);
+
+    if (action === 'COUNT_USERS') {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        totalRegisteredUsers: totalUsers
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var userId = String(e.parameter.deviceSha256Hash || '').trim();
+    var queryRefCode = String(e.parameter.referralCode || ('REF-' + userId.slice(0, 8))).trim().toUpperCase();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'error',
+        message: 'DataBase table not found',
+        totalRegisteredUsers: 0
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var data = sheet.getDataRange().getValues();
+    var cloudRefCount = 0;
+    var foundRow = null;
+
+    for (var i = 1; i &lt; data.length; i++) {
+      var rowUid = String(data[i][1] || '').trim();
+      var rowStatus = String(data[i][4] || '').trim().toUpperCase();
+      var rowReferredBy = String(data[i][8] || '').trim().toUpperCase();
+      if (rowUid === userId) {
+        foundRow = data[i];
+      }
+      if (rowUid !== userId &amp;&amp; rowStatus === 'ACTIVE' &amp;&amp; rowReferredBy === queryRefCode) {
+        cloudRefCount++;
+      }
+    }
+
+    if (foundRow) {
+      var storedRefCount = Number(foundRow[9] || 0);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        userAccount: foundRow[2],
+        licenseStatus: {
+          isActivated: String(foundRow[4]).toUpperCase() === 'ACTIVE',
+          expiryDate: foundRow[5],
+          gcashRefNo: foundRow[6]
+        },
+        cloudReferralCount: Math.max(storedRefCount, cloudRefCount),
+        totalRegisteredUsers: totalUsers,
+        datasets: {
+          answerKeyAndExamConfig: foundRow[11] ? JSON.parse(foundRow[11]) : null,
+          schoolLetterheadAndHeader: foundRow[12] ? JSON.parse(foundRow[12]) : null,
+          masteryClassificationThresholds: foundRow[13] ? JSON.parse(foundRow[13]) : null
+        }
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: 'No record found for this Device SHA-256 User ID',
+      cloudReferralCount: cloudRefCount,
+      totalRegisteredUsers: totalUsers
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+  </div>
+
+  <!-- SECTION 4: GCASH PAYMENT & ACTIVATION -->
+  <div class="card" id="gcash-payment">
+    <h2>4. How to Pay via GCash, Earn ₱50 Referral Discounts &amp; Activate Full Functionality</h2>
+    <p>When the configured <b>Feature Expiry Date</b> passes, the system displays a top notification banner and disables premium modules (<b>OMR Camera Scanning</b>, <b>Multi-Sheet Excel &amp; PDF Exports</b>, and <b>DataBase Cloud Sync</b>) until renewal payment is completed.</p>
+
+    <h3><span class="step-badge green">Referral Bonus</span> Earn ₱50.00 Automatic Discount per Successful Referral</h3>
+    <ul>
+      <li>Every user is assigned a unique personal <b>Referral Code</b> (e.g., <code>REF-A1B2C3D4</code>) under <b>🔐 License &amp; Cloud Sync</b>.</li>
+      <li>Share your Referral Code with fellow teachers or schools. Whenever someone avails &amp; activates the app using your code, <b>₱50.00</b> is automatically deducted from your <b>₱299.00</b> renewal fee (e.g., 1 referral = <b>₱249.00</b>, 2 referrals = <b>₱199.00</b>, 6+ referrals = <b>₱0.00 / FREE</b>).</li>
+      <li>You can also claim a referred colleague's activated <b>Referral Code</b> and <b>GCash Reference Number</b> directly inside the <b>Referral Rewards</b> card or inside the <b>GCash Payment &amp; Activation</b> dialog to deduct ₱50.00 immediately.</li>
+    </ul>
+
+    <h3><span class="step-badge gcash">Step 1</span> Copy Your Device SHA-256 User ID</h3>
+    <p>In <b>ExamAsnwer_Checkerv2.0.html</b>, click <b>💳 Pay via GCash &amp; Activate</b> on the expiry alert banner (or open <b>🔐 License &amp; Cloud Sync</b>) and copy your <b>Device SHA-256 User ID</b>.</p>
+
+    <h3><span class="step-badge gcash">Step 2</span> Send Payment via GCash App</h3>
+    <ol>
+      <li>Open the <b>GCash</b> app on your smartphone and tap <b>Send &rarr; Express Send</b>.</li>
+      <li>Enter the official <b>Merchant GCash Number</b> shown in the activation dialog (default: <code>0968-704-2059</code>) and verify the account name.</li>
+      <li>Enter the exact <b>Net Payable Renewal Fee</b> shown in the activation modal (standard base fee <code>₱299.00</code> minus <code>₱50.00</code> for every successful referral).</li>
+      <li>In the optional <i>Message</i> field, paste the first 12 characters of your <b>Device SHA-256 User ID</b> (and your Referrer's Code if someone referred you) so the administrator can match your payment.</li>
+      <li>Confirm the transaction and note your <b>13-digit GCash Reference Number</b> from the digital receipt.</li>
+    </ol>
+
+    <h3><span class="step-badge green">Step 3</span> Enter Reference Number &amp; Activation Key</h3>
+    <ol>
+      <li>Return to the <b>GCash Payment &amp; Full-Function Activation</b> modal in the app.</li>
+      <li>Type your <b>GCash 13-Digit Reference Number</b> into the Reference box.</li>
+      <li>Enter the <b>16-character Activation Key</b> (<code>XXXX-XXXX-XXXX-XXXX</code>) issued for your Device SHA-256 User ID and GCash Reference (administrators testing locally can also click <i>🔑 Generate Key (Developer)</i>).</li>
+      <li>If a colleague referred you, enter their <b>Referral Code</b> in the <i>Who Referred You?</i> field so they receive their ₱50.00 discount credit in the DataBase.</li>
+      <li>Click <b>✅ Verify &amp; Activate Full Functions</b>. All OMR scanner, export, and DataBase sync features will unlock immediately.</li>
+    </ol>
+
+    <div class="warn">
+      <b>Important Tip:</b> After activating your license, click <b>☁️ Sync Now to DataBase</b> once so your <code>ACTIVE</code> status, Referral Code, and GCash Reference Number are permanently backed up in your <b>DataBase</b> row.
+    </div>
+  </div>
+</div>
+
+<script>
+function copyAppsScript() {
+  const code = document.getElementById('appsScriptBlock').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    alert('Database Script code copied to clipboard!');
+  });
+}
+</script>
+</body>
+</html>
