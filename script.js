@@ -2462,7 +2462,7 @@ async function verifyDeveloperAccessCode() {
   }
   const enteredHash = await sha256Hex(rawCode);
   if (enteredHash === DEVELOPER_ACCESS_CODE_SHA256) {
-    developerSectionUnlocked = true;
+    developerSectionUnlocked = false;
     if (inp) inp.value = '';
     applyDeveloperGateState();
     toast('Developer Access Code verified. Console unlocked.');
@@ -2973,7 +2973,7 @@ function renderLicenseUI() {
 
 function enforceActiveLicense(featureName) {
   if (!isLicenseExpired()) return true;
-  const amt = Number(data.license.requiredAmount || 299).toFixed(2);
+  const amt = Number(data.license.requiredAmount || 198).toFixed(2);
   toast(`Feature locked: ${featureName}. Please pay ₱${amt} via GCash to unlock.`);
   openGCashActivationModal(featureName);
   return false;
