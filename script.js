@@ -2,7 +2,7 @@ const STORE = 'examAnalyzerV1';
 const COOKIE_CONSENT_KEY = 'examAnalyzerCookieConsent';
 const AI_DISCLOSURE_ACCESS_SHA256 = '3887230d107ee3d644920f4ec84a9ad6a20b043899601dda14abe57831ec75f9';
 const AI_DISCLOSURE_AUTHOR_SHA256 = 'B37664BA454848B3B5F79F56DBFE59CE3BC042C2471FBC1FB44DE66C5F2C9BE3';
-const DEFAULT_GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5kyqeyshDsDYCZaEk-M-VXQNz2E2bpLY2fyws_xagMaRZLMjaVGEkYnEU_2B0UZdX0g/exec';
+const DEFAULT_GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwMB0Mxfu44ToV-rvRSlaGQrKeP3FwjeogCeT72PkRc6boGXtRd58W5V_tHygX4JECeig/exec';
 let data, charts = {};
 const defaultThresholds = { high: 90, mastered: 75, nearly: 50, low: 30 };
 const PRESET_TEST_ITEM_COUNTS = [15, 20, 30, 45, 60, 80];
@@ -96,7 +96,7 @@ function normalize() {
   data.letterhead = { ...DEFAULT_LETTERHEAD, ...(data.letterhead || {}) };
   data.license = {
     expiryDate: defaultExpiryISO(14),
-    requiredAmount: 299,
+    requiredAmount: 198,
     merchantGcash: '0968-704-2059',
     merchantName: 'Exam Analyzer Academic Solutions',
     adminSecret: 'EXAMPRO2026',
@@ -2895,7 +2895,7 @@ function renderLicenseUI() {
   applyDeveloperGateState();
   const expired = isLicenseExpired();
   const pro = Boolean(data.license.isActivated);
-  const amt = Number(data.license.requiredAmount || 299).toFixed(2);
+  const amt = Number(data.license.requiredAmount || 198).toFixed(2);
   const expDate = data.license.expiryDate || 'Not set';
 
   // Topbar badge
@@ -2981,7 +2981,7 @@ function enforceActiveLicense(featureName) {
 
 function updateLicenseExpiryDate() {
   data.license.expiryDate = document.getElementById('licExpiryDate')?.value || data.license.expiryDate;
-  data.license.requiredAmount = Number(document.getElementById('licRequiredAmount')?.value || 299);
+  data.license.requiredAmount = Number(document.getElementById('licRequiredAmount')?.value || 198);
   data.license.merchantGcash = (document.getElementById('licMerchantGcash')?.value || '').trim();
   data.license.merchantName = (document.getElementById('licMerchantName')?.value || '').trim();
   data.license.adminSecret = (document.getElementById('licAdminSecret')?.value || 'EXAMPRO2026').trim();
@@ -3033,7 +3033,7 @@ function formatActivationKeyInput(inp) {
 async function openGCashActivationModal(blockedFeature = '') {
   const hash = await recomputeDeviceHash(false);
   const shortId = hash.slice(0, 12);
-  const amt = Number(data.license.requiredAmount || 299).toFixed(2);
+  const amt = Number(data.license.requiredAmount || 198).toFixed(2);
   const gcashNum = esc(data.license.merchantGcash || '0968-704-2059');
   const gcashName = esc(data.license.merchantName || 'Exam Analyzer Academic Solutions');
 
