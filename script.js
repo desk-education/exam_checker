@@ -2450,7 +2450,7 @@ function loadExamForm() {
    ========================================================================= */
 // One-way SHA-256 hash of Developer Access Code (plaintext password is never stored in code)
 const DEVELOPER_ACCESS_CODE_SHA256 = '3887230D107EE3D644920F4EC84A9AD6A20B043899601DDA14ABE57831EC75F9';
-let developerSectionUnlocked = true;
+let developerSectionUnlocked = false;
 let autoSyncDebounceTimer = null;
 
 async function verifyDeveloperAccessCode() {
@@ -2462,7 +2462,7 @@ async function verifyDeveloperAccessCode() {
   }
   const enteredHash = await sha256Hex(rawCode);
   if (enteredHash === DEVELOPER_ACCESS_CODE_SHA256) {
-    developerSectionUnlocked = false;
+    developerSectionUnlocked = true;
     if (inp) inp.value = '';
     applyDeveloperGateState();
     toast('Developer Access Code verified. Console unlocked.');
