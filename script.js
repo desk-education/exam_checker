@@ -3227,7 +3227,7 @@ async function syncToGoogleSheets(silent = false) {
     data.googleSync.lastSync = 'Synced on ' + new Date().toLocaleString();
     save();
     renderLicenseUI();
-    if (!silent) toast('Device SHA-256 User ID & all 3 configuration datasets saved to DataBase!');
+    if (!silent) toast('Device User ID & all 3 configuration datasets saved to DataBase!');
   } catch (err) {
     console.error(err);
     data.googleSync.lastSync = 'Sync failed: ' + err.message;
