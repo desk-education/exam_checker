@@ -1,5 +1,7 @@
-
 const STORE = 'examAnalyzerV1';
+const COOKIE_CONSENT_KEY = 'examAnalyzerCookieConsent';
+const AI_DISCLOSURE_ACCESS_SHA256 = 'E9D2111484CEAC8DBFA56BF42F6E7F9EC9BC77DC67D1A987AEFA043C0A8C3379';
+const AI_DISCLOSURE_AUTHOR_SHA256 = 'B37664BA454848B3B5F79F56DBFE59CE3BC042C2471FBC1FB44DE66C5F2C9BE3';
 const DEFAULT_GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5kyqeyshDsDYCZaEk-M-VXQNz2E2bpLY2fyws_xagMaRZLMjaVGEkYnEU_2B0UZdX0g/exec';
 let data, charts = {};
 const defaultThresholds = { high: 90, mastered: 75, nearly: 50, low: 30 };
@@ -126,7 +128,58 @@ function normalize() {
 }
 
 function save() {
-  localStorage.setItem(STORE, JSON.stringify(data));
+  if (getCookieConsentPreference() === 'declined') return;
+  try {
+    localStorage.setItem(STORE, JSON.stringify(data));
+  } catch (e) {}
+}
+
+/* =========================================================================
+   FIRST-VISIT COOKIE & LOCAL STORAGE CONSENT NOTIFICATION
+   ========================================================================= */
+function getCookieConsentPreference() {
+  try {
+    const stored = localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (stored) return stored;
+  } catch (e) {}
+  const match = document.cookie.match(/(?:^|;\s*)examAnalyzerCookieConsent=(accepted|declined)/);
+  return match ? match[1] : '';
+}
+
+function initCookieConsentPrompt() {
+  if (getCookieConsentPreference()) return;
+  setTimeout(() => {
+    if (getCookieConsentPreference()) return;
+    const banner = document.getElementById('cookieConsentBanner');
+    if (banner) banner.classList.add('show');
+  }, 3500);
+}
+
+function handleCookieConsent(choice) {
+  const banner = document.getElementById('cookieConsentBanner');
+  if (banner) banner.classList.remove('show');
+  try {
+    localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+  } catch (e) {}
+  document.cookie = `${COOKIE_CONSENT_KEY}=${choice}; path=/; max-age=31536000; SameSite=Lax`;
+
+  if (choice === 'accepted') {
+    save();
+    toast('Cookies accepted. Data will be saved locally for faster performance.');
+  } else {
+    try {
+      localStorage.removeItem(STORE);
+    } catch (e) {}
+    toast('Cookies declined. Changes will remain in memory for this session only.');
+  }
+}
+
+async function verifyAuthorDisclosureCredentials(accessCode, authorName) {
+  const [codeHash, authorHash] = await Promise.all([
+    sha256Hex(String(accessCode || '').trim()),
+    sha256Hex(String(authorName || '').trim())
+  ]);
+  return codeHash === AI_DISCLOSURE_ACCESS_SHA256 && authorHash === AI_DISCLOSURE_AUTHOR_SHA256;
 }
 
 function toast(msg) {
@@ -2488,7 +2541,10 @@ async function collectCrossPlatformHardwareSignals() {
   }
 
   // Persistent Device UUID stored across sessions
-  let persistentUuid = localStorage.getItem('examAnalyzerDeviceUUID');
+  let persistentUuid = null;
+  try {
+    persistentUuid = localStorage.getItem('examAnalyzerDeviceUUID');
+  } catch (e) {}
   if (!persistentUuid) {
     if (window.crypto && window.crypto.randomUUID) {
       persistentUuid = window.crypto.randomUUID();
@@ -2497,7 +2553,11 @@ async function collectCrossPlatformHardwareSignals() {
       if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
       persistentUuid = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
     }
-    localStorage.setItem('examAnalyzerDeviceUUID', persistentUuid);
+    if (getCookieConsentPreference() !== 'declined') {
+      try {
+        localStorage.setItem('examAnalyzerDeviceUUID', persistentUuid);
+      } catch (e) {}
+    }
   }
 
   // 1. WebGL GPU Vendor & Unmasked Renderer Hardware Signature
@@ -2996,7 +3056,7 @@ async function openGCashActivationModal(blockedFeature = '') {
 
     <div class="field" style="margin-top:10px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <label>Your Device SHA-256 User ID (First 12 Characters for Payment Matching)</label>
+        <label>Your Device User ID</label>
         <button type="button" class="secondary" style="padding:4px 10px;font-size:11.5px" onclick="copyShortDeviceHash()">📋 Copy User ID</button>
       </div>
       <div class="hash-box">${esc(shortId)}</div>
@@ -3022,18 +3082,18 @@ async function openGCashActivationModal(blockedFeature = '') {
 
     <!-- SECTION 4: GCASH PAYMENT & ACTIVATION GUIDE -->
     <div class="gcash-guide-box" id="gcash-payment">
-      <h4>4. How to Pay via GCash &amp; Activate Full Functionality</h4>
+      <h4>How to Pay via GCash &amp; Activate Full Functionality</h4>
       <p style="margin:0 0 10px">When the configured <b>Feature Expiry Date</b> passes, the system displays a top notification banner and disables premium modules (<b>OMR Camera Scanning</b>, <b>Multi-Sheet Excel &amp; PDF Exports</b>, and <b>DataBase Cloud Sync</b>) until renewal payment is completed.</p>
 
-      <h5><span class="gcash-step-badge">Step 1</span> Copy Your Device SHA-256 User ID</h5>
-      <p style="margin:0 0 8px">In <b>ExamAsnwer_Checkerv1.6.html</b>, click <b>💳 Pay via GCash &amp; Activate</b> on the expiry alert banner (or unlock <b>🔐 License &amp; Cloud Sync</b>) and copy your <b>Device SHA-256 User ID</b>.</p>
+      <h5><span class="gcash-step-badge">Step 1</span> Copy Your Device User ID</h5>
+      <p style="margin:0 0 8px">In <b>ExamChecker Web App</b>, click <b>💳 Pay via GCash &amp; Activate</b> on the expiry alert banner and copy your <b>Device User ID</b>.</p>
 
       <h5><span class="gcash-step-badge">Step 2</span> Send Payment via GCash App</h5>
       <ol>
         <li>Open the <b>GCash</b> app on your smartphone and tap <b>Send &rarr; Express Send</b>.</li>
         <li>Enter the official <b>Merchant GCash Number</b> shown in the activation dialog (default: <code>0968-704-2059</code>) and verify the account name.</li>
-        <li>Enter the exact <b>Required Renewal Fee</b> (default: <code>₱299.00</code>).</li>
-        <li>In the optional <i>Message</i> field, paste the first 12 characters of your <b>Device SHA-256 User ID</b> so the administrator can match your payment.</li>
+        <li>Enter the exact <b>Required Renewal Fee</b> (default: <code>₱198.00</code>).</li>
+        <li>In the optional <i>Message</i> field, paste the first 12 characters of your <b>Device User ID</b> so the administrator can match your payment.</li>
         <li>Confirm the transaction and note your <b>13-digit GCash Reference Number</b> from the digital receipt.</li>
       </ol>
 
@@ -3041,12 +3101,12 @@ async function openGCashActivationModal(blockedFeature = '') {
       <ol>
         <li>Return to the <b>GCash Payment &amp; Full-Function Activation</b> modal in the app.</li>
         <li>Type your <b>GCash 13-Digit Reference Number</b> into the Reference box.</li>
-        <li>Enter the <b>16-character Activation Key</b> (<code>XXXX-XXXX-XXXX-XXXX</code>) issued for your Device SHA-256 User ID and GCash Reference (administrators testing locally can also click <i>🔑 Generate Key for Entered GCash Ref</i>).</li>
+        <li>Enter the <b>16-character Activation Key</b> (<code>XXXX-XXXX-XXXX-XXXX</code>) issued for your Device User ID and GCash Reference (administrators testing locally can also click <i>🔑 Generate Key for Entered GCash Ref</i>).</li>
         <li>Click <b>✅ Verify Payment &amp; Activate Full Functions</b>. All OMR scanner, export, and DataBase sync features will unlock immediately.</li>
       </ol>
 
       <div class="gcash-guide-warn">
-        <b>Important Tip:</b> After activating your license, click <b>☁️ Sync Device User ID &amp; Datasets to DataBase</b> once so your <code>ACTIVE</code> status and GCash Reference Number are permanently backed up in your <b>DataBase</b> row.
+        <b>Important Tip:</b> After activating your license, click <b>☁️ Sync Device User ID &amp; Datasets to DataBase</b> once so your <code>ACTIVE</code> status and GCash Reference Number are permanently backed up in your <b>DataBase</b> server.
       </div>
     </div>
   `);
@@ -3240,6 +3300,7 @@ window.addEventListener('online', () => {
 load();
 loadExamForm();
 loadLetterheadForm();
+initCookieConsentPrompt();
 recomputeDeviceHash(false).then(async () => {
   renderLicenseUI();
   if (data.googleSync.webAppUrl) {
