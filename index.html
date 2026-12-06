@@ -22,14 +22,121 @@
 
 </style>
 -->
+<style>
+/* =========================================================================
+   ADDITIVE ENHANCEMENT STYLES (NON-DESTRUCTIVE OVERLAYS & WIDGETS)
+   ========================================================================= */
+.distractor-bar {
+  display: flex;
+  height: 12px;
+  width: 140px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+}
+.distractor-seg-a { background: #2563eb; }
+.distractor-seg-b { background: #16a34a; }
+.distractor-seg-c { background: #d97706; }
+.distractor-seg-d { background: #9333ea; }
+.distractor-seg-blank { background: #94a3b8; }
+
+.distractor-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin: 8px 0 10px;
+  align-items: center;
+}
+.distractor-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+}
+
+.quick-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.quick-entry-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.quick-entry-item.active-item {
+  border-color: var(--blue);
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(23, 89, 168, 0.15);
+}
+.quick-choice-btns {
+  display: flex;
+  gap: 3px;
+}
+.quick-choice-btns button {
+  padding: 4px 7px;
+  font-size: 11px;
+  border-radius: 5px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-weight: 700;
+}
+.quick-choice-btns button.selected-choice {
+  background: var(--blue);
+  color: #ffffff;
+}
+.quick-choice-btns button.selected-correct {
+  background: var(--green);
+  color: #ffffff;
+}
+.quick-choice-btns button.selected-wrong {
+  background: var(--red);
+  color: #ffffff;
+}
+
+.referral-highlight-box {
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  border: 1.5px solid #86efac;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+.kbd-hint {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: #e2e8f0;
+  color: #1e293b;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+</style>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar" id="sidebar">
-    <div class="brand">📊 EXAM ANALYZER<small>Scanner &amp; Student Monitoring</small></div>
+    <div class="brand">📊 EXAM ANALYZER<small>Scanner &amp; Students Monitoring</small></div>
     <div class="nav">
       <button class="active" data-page="dashboard">▣ Dashboard</button>
-      <button data-page="scanner">📷 OMR Camera Scanner</button>
+      <button data-page="scanner">📷 Camera Scanner</button>
       <button data-page="students">♙ Student Records</button>
       <button data-page="exam">✓ Exam &amp; Answer Key</button>
       <button data-page="competencies">▤ Competencies</button>
@@ -48,10 +155,11 @@
         <div class="sub">Android &amp; Apple answer sheet scanner, scoring, and competency mastery analysis</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span id="topbarRegisteredUsersBadge" class="license-pill" style="cursor:pointer;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe" title="Total Registered DataBase Users (Click to view License & Cloud Sync)">👥 Registered Users: <strong id="topbarRegisteredUsersVal">—</strong></span>
+        <span id="topbarStorageBadge" class="license-pill" style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0" title="Local Browser Storage & Auto-Save Status">💾 Local Auto-Save Ready</span>
+        <span id="topbarRegisteredUsersBadge" class="license-pill" onclick="goToPage('license')" style="cursor:pointer;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe" title="Total Registered DataBase Users (Click to view License & Cloud Sync)">👥 Registered Users: <strong id="topbarRegisteredUsersVal">—</strong></span>
         <span id="topbarLicenseBadge" class="license-pill" onclick="goToPage('license')" style="cursor:pointer" title="Click to manage Device License & GCash Activation">Checking License...</span>
         <button class="success" onclick="goToPage('scanner')">📷 Scan Answer Sheet</button>
-        <button class="secondary" onclick="printOMRSheet()">🖨 Print Answer Sheet</button>
+        <button class="secondary" onclick="openPrintCenterModal()">🖨 Print Center &amp; Blank OMR</button>
         <button class="secondary" onclick="openImportModal('students')">Import Students</button>
       </div>
     </div>
@@ -92,6 +200,7 @@
             <div class="small muted" style="margin-top:4px">Capture, perspective-crop, and grade shaded bubble sheets for all 50 students in seconds.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="secondary" onclick="printBlankOMRSheet()">🖨 Print Blank Answer Sheet (No Student Answers)</button>
             <button class="secondary" onclick="printOMRSheet()">🖨 Print Selected Student OMR Sheet</button>
             <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Class OMR Sheets</button>
           </div>
@@ -101,13 +210,16 @@
           <b>How it works on your Android phone:</b><br>
           1. Select the student (or enable <b>Auto-Advance Next Student</b> to rapidly scan a stack of 50 papers).<br>
           2. Tap <b>Start Back Camera</b> (or <b>Native Camera / Photo</b> for maximum megapixel resolution), align the 4 corner black squares inside the frame, and tap <b>Capture Sheet</b>.<br>
-          3. Drag the <b>4 corner handles</b> onto the 4 corner anchor squares of the answer grid, then tap <b>Analyze Shaded Bubbles</b>. Review any highlighted answers and tap <b>Save Score &amp; Next Student</b>.
+          3. Tap <b>Auto-Detect 4 Corners</b> or drag the <b>4 corner handles</b> onto the 4 corner anchor squares of the answer grid, then tap <b>Analyze Shaded Bubbles</b>. Review any highlighted answers and tap <b>Save Score &amp; Next Student</b>.
         </div>
 
         <div class="formgrid" style="margin-bottom:12px">
           <div class="field">
             <label>Target Student (<span id="scannerProgressBadge">0/0 scanned</span>)</label>
-            <select id="scanStudentSelect" onchange="updateScannerStudentBadge()"></select>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="scanStudentSelect" style="flex:1" onchange="updateScannerStudentBadge()"></select>
+              <button type="button" class="danger" style="padding:9px 11px;white-space:nowrap" onclick="openResetStudentListModal()" title="Clear all uploaded/existing Target Students to start a fresh student list">🗑️ Reset List</button>
+            </div>
           </div>
           <div class="field">
             <label>Bubble Grid Columns (Layout)</label>
@@ -134,6 +246,7 @@
             <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none" onchange="handleNativeCameraFile(this)">
           </label>
           <button class="secondary" onclick="loadDemoOMRImage()">🧪 Load Sample Shaded Sheet</button>
+          <button class="secondary" onclick="openQuickEntryModal()">⌨ Quick Manual Bubble Entry</button>
         </div>
 
         <div class="omr-grid" style="margin-top:14px">
@@ -159,6 +272,7 @@
             </div>
 
             <div class="toolbar" id="cropToolbar" style="display:none;margin-top:10px">
+              <button class="secondary" onclick="autoDetectOMRAnchors()">🎯 Auto-Detect 4 Corners</button>
               <button class="secondary" onclick="resetCropCorners()">↺ Reset 4 Corners</button>
               <button class="success" onclick="analyzeOMR()">🔍 Analyze Shaded Bubbles</button>
               <button class="secondary" onclick="retakeCamera()">📷 Retake Photo</button>
@@ -206,9 +320,14 @@
           <select id="gradeFilter" onchange="renderStudents()"><option value="">All Grade Levels</option></select>
           <select id="sectionFilter" onchange="renderStudents()"><option value="">All Sections</option></select>
           <button onclick="openStudentModal()">+ Add Student</button>
-          <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Answer Sheets</button>
-          <button class="secondary" onclick="exportStudentsCSV()">Export CSV</button>
+          <button class="secondary" onclick="openQuickEntryModal()">⌨ Quick Manual Entry</button>
+          <button class="secondary" onclick="openImportModal('students')">Import Roster / Answers</button>
+          <button class="secondary" onclick="printBlankOMRSheet()">🖨 Print Blank Answer Sheet</button>
+          <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Student Sheets</button>
+          <button class="secondary" onclick="exportStudentsCSV()">Export Roster CSV</button>
+          <button class="secondary" onclick="exportStudentResultsWithAnswersExcel()">Export Roster + Answers (Excel)</button>
           <button class="secondary" onclick="resetStudentFilters()">Reset Filters</button>
+          <button class="danger" onclick="openResetStudentListModal()">🗑️ Reset Student List</button>
           <div id="advancedStudentFilters" class="enhanced-filter-row">
             <select id="subjectFilter" aria-label="Filter by subject" onchange="renderStudents()"><option value="">All Subjects</option></select>
             <select id="dateFilter" aria-label="Filter by exam date" onchange="renderStudents()"><option value="">All Examination Dates</option></select>
@@ -286,11 +405,13 @@
           <button onclick="saveExamConfig()">Save Exam Settings</button>
           <button class="secondary" onclick="openAnswerKeyModal()">Edit Answer Key &amp; Competencies</button>
           <button class="secondary" onclick="openImportModal('answers')">Import Student Answers</button>
+          <button class="secondary" onclick="exportAnswerKeyExcel()">Export Answer Key (Excel)</button>
           <button class="secondary" onclick="downloadAnswerTemplate()">Download Answer Template</button>
           <button class="secondary" onclick="downloadStudentTemplate()">Download Student List Template</button>
-          <button class="secondary" onclick="printOMRSheet()">🖨 Print Answer Sheet</button>
+          <button class="secondary" onclick="printBlankOMRSheet()">🖨 Print Blank Answer Sheet (No Answers)</button>
+          <button class="secondary" onclick="printOMRSheet()">🖨 Print Student Answer Sheet</button>
         </div>
-        <div class="filehint">Answer-import headers: <b>StudentNumber, Q1, Q2, Q3...</b> (one student per row). Configure answer keys and competency mapping in the Answer Key editor.</div>
+        <div class="filehint">Answer-import headers: <b>StudentNumber, Q1, Q2, Q3...</b> (one student per row). You can also import combined Student Roster + Answers or Answer Key files in the Import modal.</div>
       </div>
 
       <!-- EDITABLE SCHOOL LETTERHEAD & DUAL LOGO CUSTOMIZER -->
@@ -390,6 +511,8 @@
         <div class="toolbar">
           <button class="secondary" onclick="exportItemAnalysisCSV()">Export Item Analysis CSV</button>
           <button class="secondary" onclick="exportItemAnalysisExcel()">Export Item Analysis Excel</button>
+          <button class="secondary" onclick="printItemAnalysisReport()">🖨 Print Item Analysis</button>
+          <button class="secondary" onclick="toggleDistractorPanel()">📊 Toggle Option Distractor Analysis (A/B/C/D)</button>
         </div>
         <div class="tablewrap">
           <table class="item-analysis-table">
@@ -409,6 +532,35 @@
             <tbody id="itemAnalysisTable"></tbody>
           </table>
         </div>
+
+        <!-- ADDITIVE DISTRACTOR ANALYSIS PANEL -->
+        <div id="distractorAnalysisPanel" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <h4 style="margin:0 0 6px;font-size:14.5px">Option Distractor Analysis (A, B, C, D &amp; Blank Distribution)</h4>
+          <div class="distractor-legend">
+            <span><i class="distractor-dot distractor-seg-a"></i>Option A</span>
+            <span><i class="distractor-dot distractor-seg-b"></i>Option B</span>
+            <span><i class="distractor-dot distractor-seg-c"></i>Option C</span>
+            <span><i class="distractor-dot distractor-seg-d"></i>Option D</span>
+            <span><i class="distractor-dot distractor-seg-blank"></i>Blank / Other</span>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Key</th>
+                  <th>Option A</th>
+                  <th>Option B</th>
+                  <th>Option C</th>
+                  <th>Option D</th>
+                  <th>Blank / Other</th>
+                  <th>Response Distribution</th>
+                </tr>
+              </thead>
+              <tbody id="distractorAnalysisBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -420,6 +572,7 @@
           <button onclick="refreshAll()">Recalculate Analysis</button>
           <button class="secondary" onclick="downloadReport('most')">Export Most Learned</button>
           <button class="secondary" onclick="downloadReport('least')">Export Least Learned</button>
+          <button class="secondary" onclick="printCompetencyReport()">🖨 Print Competency Mastery</button>
         </div>
         <div class="grid2">
           <div>
@@ -458,6 +611,7 @@
         <div class="toolbar">
           <button onclick="refreshAll()">Generate / Refresh Analysis</button>
           <button class="secondary" onclick="downloadReport('analysis')">Download Analysis PDF</button>
+          <button class="secondary" onclick="printClassAnalysisReport()">🖨 Print Class Analysis &amp; Ranking</button>
         </div>
         <div id="classAnalysis" class="reporttext"></div>
       </div>
@@ -489,8 +643,8 @@
     <!-- REPORTS & EXPORT -->
     <section class="section" id="reports">
       <div class="panel">
-        <h3>Reports &amp; Export Center</h3>
-        <p class="muted">Select a report type to preview and export as Excel (.xlsx), CSV (.csv), or print-ready PDF (.pdf).</p>
+        <h3>Reports, Printing &amp; Export Center</h3>
+        <p class="muted">Select a report type to preview, print directly with your school letterhead, or export as Excel (.xlsx), CSV (.csv), and print-ready PDF (.pdf).</p>
         <div class="toolbar">
           <button onclick="downloadReport('individual')">Individual Student Report</button>
           <button onclick="downloadReport('class')">Class Results</button>
@@ -501,15 +655,27 @@
           <button onclick="downloadReport('analysis')">Class Analysis</button>
         </div>
         <div class="toolbar">
-          <button class="secondary" onclick="exportExcel()">Export Full Workbook (All Sheets Excel)</button>
+          <button class="secondary" onclick="exportExcel()">Export Full Workbook (All 7 Sheets Excel)</button>
+          <button class="secondary" onclick="exportStudentResultsWithAnswersExcel()">Export Detailed Student Answers (Excel)</button>
           <button class="secondary" onclick="exportAllCSV()">Export Class CSV</button>
           <button class="secondary" onclick="exportPDF('class')">Export Class Report PDF</button>
+          <button class="secondary" onclick="openPrintCenterModal()">🖨 Open Comprehensive Print Center</button>
+        </div>
+        <div class="toolbar">
+          <button class="secondary" onclick="printBlankOMRSheet()">🖨 Print Blank Answer Sheet (No Student Answers)</button>
           <button class="secondary" onclick="printAllOMRSheets()">🖨 Print All Student OMR Answer Sheets</button>
+          <button class="secondary" onclick="printClassResultsReport()">🖨 Print Class Results Table</button>
+          <button class="secondary" onclick="printClassAnalysisReport()">🖨 Print Class Analysis &amp; Ranking</button>
+          <button class="secondary" onclick="printCompetencyReport()">🖨 Print Competency Mastery</button>
+          <button class="secondary" onclick="printItemAnalysisReport()">🖨 Print Item Analysis</button>
           <button class="secondary" onclick="printStandaloneDocument()">🖨 Print Custom Letterhead Document (Grade/Attendance/Certificate)</button>
         </div>
         <div class="field" style="max-width:420px;margin-top:8px">
-          <label>Select student for individual report</label>
-          <select id="reportStudent"></select>
+          <label>Select student for individual report / print</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="reportStudent" style="flex:1"></select>
+            <button type="button" class="secondary" onclick="printIndividualStudentReport()">🖨 Print Student Report</button>
+          </div>
         </div>
         <div class="resultbox" id="reportPreview">Select a report button above to preview and download exports.</div>
       </div>
@@ -553,6 +719,31 @@
             <div class="stat-foot">Hardware-bound cryptographic User ID</div>
           </div>
         </div>
+
+        <!-- REFERRAL REWARDS & ₱50.00 DISCOUNT CALCULATOR -->
+        <div class="referral-highlight-box" id="referralRewardsPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <b style="color:#065f46;font-size:14.5px">🎁 Teacher Referral Rewards — Earn ₱50.00 Discount per Referral</b>
+              <div class="small" style="color:#047857;margin-top:2px">Share your personal Referral Code with fellow teachers. Each activated referral deducts ₱50.00 from your renewal fee.</div>
+            </div>
+            <button type="button" class="secondary" onclick="copyPersonalReferralCode()">📋 Copy My Referral Code</button>
+          </div>
+          <div class="formgrid" style="margin-top:10px">
+            <div class="field">
+              <label>Your Personal Referral Code</label>
+              <input id="myPersonalReferralCode" readonly value="REF-GENERATING">
+            </div>
+            <div class="field">
+              <label>Who Referred You? (Optional Referrer Code)</label>
+              <input id="referredByCodeInput" placeholder="e.g. REF-A1B2C3D4" onchange="saveReferralSettings()">
+            </div>
+            <div class="field">
+              <label>Verified Referrals &amp; Net Payable Fee</label>
+              <input id="referralNetPayableDisplay" readonly value="0 referrals • Net Payable: ₱198.00">
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- DEVELOPER ACCESS GATE (LOCKED BY DEFAULT UNTIL SHARON ACCESS CODE IS VERIFIED) -->
@@ -561,7 +752,7 @@
           <div>
             <h3 style="margin:0">🔒 Developer &amp; Administrator Console Gate</h3>
             <div class="small muted" style="margin-top:4px">
-              Advanced backend configuration (DataBase endpoint URL, Registered User Counter, Expiry Control, and Merchant GCash settings) is locked for security. Enter the Developer Access Code to unlock.
+              Advanced server configuration is locked for security. Enter the Developer Access Code to unlock.
             </div>
           </div>
           <span class="badge warn">LOCKED • DEVELOPER ONLY</span>
@@ -735,8 +926,12 @@
         <div class="toolbar">
           <button onclick="openImportModal('students')">Import Students (Excel/CSV)</button>
           <button onclick="openImportModal('answers')">Import Answers (Excel/CSV)</button>
+          <button class="secondary" onclick="openImportModal('combined')">Import Combined Roster + Answers</button>
+          <button class="secondary" onclick="openImportModal('answerkey')">Import Answer Key (Excel/CSV)</button>
+          <button class="secondary" onclick="exportExcel()">Export Full Workbook (Excel)</button>
           <button class="secondary" onclick="backupJSON()">Download Backup (JSON)</button>
           <button class="secondary" onclick="restoreJSON()">Restore JSON Backup</button>
+          <button class="danger" onclick="openResetStudentListModal()">🗑️ Clear Student List (Start Fresh)</button>
           <button class="danger" onclick="resetData()">Reset / Restore Sample Data</button>
         </div>
         <div class="data-safety-banner">
@@ -756,7 +951,7 @@
       </div>
     </section>
 
-    <div class="footer-note">Examination Results Analyzer &amp; OMR Camera Scanner • Local Browser Edition</div>
+    <div class="footer-note">Examination Results Analyzer &amp; Camera Scanner • Local Browser Edition <br> Powered by: Deskbhuddy | IT Solutions</div>
   </main>
 </div>
 
@@ -802,6 +997,1625 @@ document.addEventListener('DOMContentLoaded', function () {
   var observer = new MutationObserver(syncTopbarRegisteredUsers);
   observer.observe(primaryCountEl, { childList: true, characterData: true, subtree: true });
 });
+</script>
+<script>
+/* =========================================================================
+   ADDITIVE ENHANCEMENT ENGINE
+   1. Automatic 4-Corner Anchor Detection for OMR Camera Sheets
+   2. Question-Level Option Distractor Analysis (A, B, C, D & Blank Breakdown)
+   3. Keyboard-Accelerated Manual Bubble Entry Modal
+   4. Referral Rewards & ₱50.00 Discount Tracking Widget
+   5. Global Keyboard Shortcuts & Storage Health Indicator
+   6. Flexible & Robust Editable Print Window (Section, Subject, Date, Student ID, etc.)
+   7. Multi-Page per Single Paper (N-up: 1, 2, 4, 6 Pages/Sheet) Printing Engine
+   8. Fresh Target Student List Reset Engine (Clears Students Across Whole Webapp)
+   9. Section / Grade Print Filter (Prints Only Selected Section / Grade Students)
+   ========================================================================= */
+document.addEventListener('DOMContentLoaded', function () {
+  initEnhancements();
+});
+
+function initEnhancements() {
+  // 1. Hook renderItemAnalysis to automatically update Distractor Analysis
+  if (typeof window.renderItemAnalysis === 'function' && !window.renderItemAnalysis._enhanced) {
+    var origRenderItemAnalysis = window.renderItemAnalysis;
+    window.renderItemAnalysis = function () {
+      origRenderItemAnalysis.apply(this, arguments);
+      renderDistractorAnalysis();
+    };
+    window.renderItemAnalysis._enhanced = true;
+    renderDistractorAnalysis();
+  }
+
+  // 2. Hook renderLicenseUI to synchronize Referral Rewards widget
+  if (typeof window.renderLicenseUI === 'function' && !window.renderLicenseUI._enhanced) {
+    var origRenderLicenseUI = window.renderLicenseUI;
+    window.renderLicenseUI = function () {
+      origRenderLicenseUI.apply(this, arguments);
+      syncReferralRewardsUI();
+    };
+    window.renderLicenseUI._enhanced = true;
+    syncReferralRewardsUI();
+  }
+
+  // 3. Hook save() to update topbar storage status pill
+  if (typeof window.save === 'function' && !window.save._enhanced) {
+    var origSave = window.save;
+    window.save = function () {
+      origSave.apply(this, arguments);
+      updateTopbarStorageBadge();
+    };
+    window.save._enhanced = true;
+    updateTopbarStorageBadge();
+  }
+
+  // 4. Hook refreshAll() so empty Target Student lists render clean placeholders across all sections
+  if (typeof window.refreshAll === 'function' && !window.refreshAll._enhanced) {
+    var origRefreshAll = window.refreshAll;
+    window.refreshAll = function () {
+      origRefreshAll.apply(this, arguments);
+      syncEmptyStudentListState();
+    };
+    window.refreshAll._enhanced = true;
+    syncEmptyStudentListState();
+  }
+
+  // 5. Hook openPrintableWindow so every window.print() view supports editable fields, Section/Grade filtering & N-up printing
+  if (typeof window.openPrintableWindow === 'function' && !window.openPrintableWindow._enhanced) {
+    var origOpenPrintableWindow = window.openPrintableWindow;
+    window.openPrintableWindow = function (title, bodyInnerHTML, controlsHTML) {
+      var win = origOpenPrintableWindow.apply(this, arguments);
+      if (win) {
+        enhancePrintableWindowFields(win);
+      }
+      return win;
+    };
+    window.openPrintableWindow._enhanced = true;
+  }
+
+  // 6. Global Keyboard Shortcuts (Escape closes modal, Alt+1..9 switches sections)
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var modal = document.getElementById('modal');
+      if (modal && modal.classList.contains('show') && typeof closeModal === 'function') {
+        closeModal();
+      }
+    }
+    if (e.altKey && e.key >= '1' && e.key <= '9') {
+      var navBtns = document.querySelectorAll('.nav button');
+      var idx = parseInt(e.key, 10) - 1;
+      if (navBtns[idx]) {
+        e.preventDefault();
+        navBtns[idx].click();
+      }
+    }
+  });
+}
+
+/* -------------------------------------------------------------------------
+   FRESH TARGET STUDENT LIST RESET ENGINE
+   Clears all uploaded/existing Target Students across the entire webapp while
+   preserving Exam Configuration, Answer Key, Letterhead, Thresholds, & License
+   ------------------------------------------------------------------------- */
+function openResetStudentListModal() {
+  if (typeof data === 'undefined' || !data) return;
+  var currentCount = Array.isArray(data.students) ? data.students.length : 0;
+  var keyCount = Array.isArray(data.key) ? data.key.length : 0;
+  var examTitle = (data.exam && data.exam.title) ? data.exam.title : 'Current Examination';
+
+  if (typeof openModal !== 'function') {
+    if (window.confirm('Clear all ' + currentCount + ' student(s) and start a fresh empty student list?')) {
+      executeResetStudentList('empty');
+    }
+    return;
+  }
+
+  openModal('🗑️ Reset Target Student List (Start Fresh)',
+    '<div class="enhancement-note" style="margin-top:0">' +
+      '<b>Start a Fresh Student Roster Across the Entire Webapp:</b><br>' +
+      'This will remove all <b>' + currentCount + ' student(s)</b> and their recorded answers from <b>OMR Camera Scanner (Target Student)</b>, <b>Student Records</b>, <b>Dashboard</b>, <b>Competencies</b>, <b>Class Analysis</b>, and <b>Reports</b>.<br><br>' +
+      '<b>Preserved Automatically:</b> Your Examination Settings (<b>' + esc(examTitle) + '</b>), Answer Key (<b>' + keyCount + ' items</b>), School Letterhead, Mastery Thresholds, and Device License will remain intact.' +
+    '</div>' +
+    '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin:10px 0">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
+        '<div>' +
+          '<b style="font-size:13.5px">Optional Safety Backup Before Clearing</b>' +
+          '<div class="small muted">Download a copy of the current ' + currentCount + ' student(s) first if you might need them later.</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button type="button" class="secondary" onclick="if(typeof backupJSON===\'function\') backupJSON()">💾 Backup JSON</button>' +
+          '<button type="button" class="secondary" onclick="if(typeof exportStudentsCSV===\'function\') exportStudentsCSV()">📄 Export CSV</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="toolbar" style="margin-top:14px">' +
+      '<button type="button" class="danger" onclick="executeResetStudentList(\'empty\')">🗑️ Clear All Students (Start Empty List)</button>' +
+      '<button type="button" class="success" onclick="executeResetStudentList(\'import\')">📥 Clear &amp; Upload New Student List</button>' +
+      '<button type="button" class="secondary" onclick="executeResetStudentList(\'add\')">➕ Clear &amp; Add First Student</button>' +
+    '</div>'
+  );
+}
+
+function executeResetStudentList(nextAction) {
+  if (typeof data === 'undefined' || !data) return;
+
+  data.students = [];
+
+  if (typeof omrDetectedAnswers !== 'undefined') {
+    window.omrDetectedAnswers = [];
+  }
+  var detectedListEl = document.getElementById('omrDetectedList');
+  if (detectedListEl) {
+    detectedListEl.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:18px">Student list reset. Add or import students, then capture or load a sheet to detect A, B, C, D answers.</div>';
+  }
+  var liveScoreEl = document.getElementById('omrLiveScore');
+  if (liveScoreEl) {
+    liveScoreEl.textContent = '0/' + (Array.isArray(data.key) ? data.key.length : 0);
+  }
+  var btnSaveOmr = document.getElementById('btnSaveOMR');
+  if (btnSaveOmr) btnSaveOmr.disabled = true;
+
+  ['studentSearch', 'gradeFilter', 'sectionFilter', 'subjectFilter', 'dateFilter', 'performanceFilter', 'statusFilter'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  var reportPreviewEl = document.getElementById('reportPreview');
+  if (reportPreviewEl) {
+    reportPreviewEl.textContent = 'Target Student list has been reset (0 students). Add or import new students to generate reports.';
+  }
+
+  if (typeof save === 'function') save();
+  if (typeof refreshAll === 'function') refreshAll();
+  syncEmptyStudentListState();
+
+  if (typeof closeModal === 'function') closeModal();
+  if (typeof toast === 'function') {
+    toast('Target Student list cleared! Ready for a fresh list of students.');
+  }
+
+  if (nextAction === 'import' && typeof openImportModal === 'function') {
+    setTimeout(function () { openImportModal('students'); }, 120);
+  } else if (nextAction === 'add' && typeof openStudentModal === 'function') {
+    setTimeout(function () { openStudentModal(); }, 120);
+  }
+}
+
+function syncEmptyStudentListState() {
+  if (typeof data === 'undefined' || !data || !Array.isArray(data.students)) return;
+  if (data.students.length > 0) return;
+
+  var scanSel = document.getElementById('scanStudentSelect');
+  if (scanSel) {
+    scanSel.innerHTML = '<option value="">-- No Target Students (Add or Import Students) --</option>';
+  }
+
+  var scanBadge = document.getElementById('scannerProgressBadge');
+  if (scanBadge) {
+    scanBadge.textContent = '0/0 scanned';
+  }
+
+  var btnSaveOmr = document.getElementById('btnSaveOMR');
+  if (btnSaveOmr) {
+    btnSaveOmr.disabled = true;
+  }
+
+  var reportSel = document.getElementById('reportStudent');
+  if (reportSel) {
+    reportSel.innerHTML = '<option value="">-- No Students in List --</option>';
+  }
+
+  var studentTbody = document.getElementById('studentTable');
+  if (studentTbody) {
+    studentTbody.innerHTML =
+      '<tr><td colspan="10" class="empty" style="padding:24px">' +
+        '<b>Student list is empty (0 students).</b><br>' +
+        '<span class="small muted">Click <b>+ Add Student</b> or <b>Import Roster / Answers</b> above to start a fresh list of students.</span>' +
+      '</td></tr>';
+  }
+
+  var filterNote = document.getElementById('filterCountNote');
+  if (filterNote) {
+    filterNote.textContent = 'Showing 0 of 0 students • Fresh student list ready';
+  }
+}
+
+/* -------------------------------------------------------------------------
+   FLEXIBLE & ROBUST EDITABLE PRINT WINDOW + SECTION/GRADE PRINT FILTER +
+   MULTI-PAGE PER PAPER (N-UP) ENGINE
+   - Filters student lists & multi-sheet OMR batches so ONLY the selected
+     Section / Grade is displayed and printed
+   - Makes Section, Subject, Date, Student ID, Student Name, Grade, Exam Title,
+     and School Letterhead directly editable before calling window.print()
+   - Supports printing 1, 2, 4, or 6 pages on a single sheet of paper (N-up)
+   ------------------------------------------------------------------------- */
+function enhancePrintableWindowFields(win) {
+  var doc = win.document;
+  if (!doc || !doc.body) return;
+
+  var openerStudents = [];
+  try {
+    if (win.opener && win.opener.data && Array.isArray(win.opener.data.students)) {
+      openerStudents = win.opener.data.students.slice();
+    }
+  } catch (e) {
+    openerStudents = [];
+  }
+
+  // Ensure at least one .sheet-page container exists if content wasn't wrapped
+  if (!doc.querySelector('.sheet-page')) {
+    var wrapper = doc.createElement('div');
+    wrapper.className = 'sheet-page';
+    var toMove = [];
+    Array.prototype.slice.call(doc.body.childNodes).forEach(function (node) {
+      if (node.nodeType === 1 && node.classList && node.classList.contains('print-controls')) return;
+      toMove.push(node);
+    });
+    toMove.forEach(function (node) { wrapper.appendChild(node); });
+    doc.body.appendChild(wrapper);
+  }
+
+  // 1. Inject screen-only interactive editing styles, Section/Grade filter bar, N-up grid styles, and clean @media print overrides
+  var styleEl = doc.createElement('style');
+  styleEl.textContent = [
+    '.print-edit-bar { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #cbd5e1; }',
+    '.print-filter-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 8px; padding: 9px 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 7px; }',
+    '.print-filter-bar .print-edit-field { min-width: 220px; flex: 1; max-width: 340px; }',
+    '.print-filter-bar select { padding: 6px 8px; border: 1px solid #86efac; border-radius: 5px; font-size: 12.5px; background: #fff; color: #064e3b; font-family: inherit; font-weight: 700; }',
+    '.print-filter-badge { background: #15803d; color: #ffffff; padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }',
+    '.print-filter-hint { font-size: 11.5px; color: #166534; flex: 1; min-width: 200px; }',
+    '.print-nup-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 8px; padding: 9px 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; }',
+    '.print-nup-bar .print-edit-field { min-width: 145px; }',
+    '.print-nup-bar select { padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12.5px; background: #fff; color: #0f172a; font-family: inherit; font-weight: 600; }',
+    '.print-nup-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #1e3a8a; cursor: pointer; padding: 6px 4px; }',
+    '.print-nup-badge { margin-left: auto; background: #1e3a8a; color: #ffffff; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }',
+    '.print-edit-field { display: flex; flex-direction: column; gap: 3px; }',
+    '.print-edit-field label { font-size: 11px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; }',
+    '.print-edit-field input { padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12.5px; background: #fff; color: #0f172a; font-family: inherit; }',
+    '.print-edit-field input:focus { outline: none; border-color: #1759a8; box-shadow: 0 0 0 2px rgba(23, 89, 168, 0.18); }',
+    '.print-edit-subbar { width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; color: #334155; }',
+    '.print-edit-subbar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; }',
+    '.print-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }',
+    '.print-edit-actions button { padding: 5px 10px; font-size: 11.5px; border-radius: 5px; }',
+    'body.edit-guides-on [contenteditable="true"] { background: rgba(239, 246, 255, 0.75); outline: 1px dashed #60a5fa; border-radius: 3px; cursor: text; transition: background 0.15s ease, outline-color 0.15s ease; }',
+    'body.edit-guides-on [contenteditable="true"]:hover, body.edit-guides-on [contenteditable="true"]:focus { background: #dbeafe; outline: 1.5px solid #1759a8; }',
+    '.inline-editable-val { display: inline-block; min-width: 75px; padding: 0 4px; border-bottom: 1px solid #000; font-weight: 600; }',
+    '.sheet-page.active-edit-sheet { box-shadow: 0 0 0 2px #93c5fd; border-radius: 4px; }',
+    'tr[data-filtered-out="true"] { display: none !important; }',
+
+    /* N-UP MULTI-PAGE ON SINGLE PAPER CONTAINERS */
+    '#nupSheetsContainer { width: 100%; }',
+    '.nup-paper-sheet { display: grid; align-items: start; justify-items: center; background: #ffffff; border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); margin: 0 auto 24px; padding: 10px; box-sizing: border-box; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }',
+    '.nup-paper-sheet:last-child { page-break-after: auto; break-after: auto; }',
+    '.nup-slot { position: relative; overflow: hidden; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: flex-start; }',
+    '.nup-paper-sheet.with-cut-lines .nup-slot { outline: 1px dashed #64748b; outline-offset: 2px; }',
+    '.nup-scale-inner { transform-origin: top left; box-sizing: border-box; }',
+    '.nup-scale-inner .sheet-page { margin: 0 !important; page-break-after: auto !important; break-after: auto !important; max-width: none !important; }',
+
+    '@media print {',
+    '  .print-controls, .print-edit-bar, .print-edit-subbar, .print-nup-bar, .print-filter-bar { display: none !important; }',
+    '  [contenteditable="true"] { background: transparent !important; outline: none !important; box-shadow: none !important; }',
+    '  .sheet-page.active-edit-sheet { box-shadow: none !important; }',
+    '  .inline-editable-val { border-bottom: none !important; padding: 0 !important; }',
+    '  tr[data-filtered-out="true"] { display: none !important; }',
+    '  .nup-paper-sheet { border: none !important; box-shadow: none !important; margin: 0 auto !important; padding: 0 !important; width: 100% !important; page-break-after: always !important; break-after: page !important; page-break-inside: avoid !important; break-inside: avoid !important; }',
+    '  .nup-paper-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }',
+    '  .nup-paper-sheet.with-cut-lines .nup-slot { outline: 1px dashed #64748b !important; outline-offset: 1px !important; }',
+    '}'
+  ].join('\n');
+  doc.head.appendChild(styleEl);
+  doc.body.classList.add('edit-guides-on');
+
+  // Dynamic @page style tag for N-up orientation & paper size control
+  var dynamicPageStyle = doc.createElement('style');
+  dynamicPageStyle.id = 'nupDynamicPageStyle';
+  doc.head.appendChild(dynamicPageStyle);
+
+  // Helper to create an inline editable span
+  function makeEditableSpan(fieldType, initialText, extraClass) {
+    var span = doc.createElement('span');
+    span.className = ('editable-doc-field ' + (extraClass || '')).trim();
+    span.setAttribute('data-field', fieldType);
+    span.setAttribute('contenteditable', 'true');
+    span.setAttribute('spellcheck', 'false');
+    span.textContent = initialText;
+    return span;
+  }
+
+  // Helper to attach inline editing attributes inside any sheet root
+  function decorateSheetForEditing(rootEl) {
+    rootEl.querySelectorAll('.subject-tag').forEach(function (el) {
+      if (el.querySelector('[data-field="subject"]')) return;
+      var raw = (el.textContent || '').trim();
+      var val = raw.replace(/^Subject:\s*/i, '').trim();
+      if (/^_+$/.test(val)) val = '';
+      el.innerHTML = '<b>Subject:</b> ';
+      el.appendChild(makeEditableSpan('subject', val, 'inline-editable-val'));
+    });
+
+    rootEl.querySelectorAll('.meta-item').forEach(function (item) {
+      var bEl = item.querySelector('b');
+      var lineEl = item.querySelector('.line');
+      if (!bEl || !lineEl || lineEl.hasAttribute('data-field')) return;
+      var label = (bEl.textContent || '').toLowerCase();
+      var fieldType = 'other';
+      if (label.indexOf('student') !== -1 && (label.indexOf('id') !== -1 || label.indexOf('no') !== -1)) {
+        fieldType = 'studentId';
+      } else if (label.indexOf('name') !== -1) {
+        fieldType = 'studentName';
+      } else if (label.indexOf('grade') !== -1 && label.indexOf('section') !== -1) {
+        fieldType = 'gradeSection';
+      } else if (label.indexOf('grade') !== -1) {
+        fieldType = 'grade';
+      } else if (label.indexOf('section') !== -1) {
+        fieldType = 'section';
+      } else if (label.indexOf('subject') !== -1 && label.indexOf('date') !== -1) {
+        fieldType = 'subjectDate';
+      } else if (label.indexOf('subject') !== -1) {
+        fieldType = 'subject';
+      } else if (label.indexOf('date') !== -1) {
+        fieldType = 'date';
+      } else if (label.indexOf('score') !== -1) {
+        fieldType = 'score';
+      }
+      lineEl.setAttribute('data-field', fieldType);
+      lineEl.setAttribute('contenteditable', 'true');
+      lineEl.setAttribute('spellcheck', 'false');
+      lineEl.classList.add('editable-doc-field');
+    });
+
+    rootEl.querySelectorAll('span').forEach(function (sp) {
+      if (sp.classList.contains('line') || sp.classList.contains('editable-doc-field')) return;
+      if (sp.querySelector('[data-field]')) return;
+      var firstChild = sp.firstElementChild;
+      if (!firstChild || firstChild.tagName !== 'B') return;
+      var label = (firstChild.textContent || '').toLowerCase().trim();
+      var fieldType = '';
+      if (label === 'subject:') fieldType = 'subject';
+      else if (label === 'section:') fieldType = 'section';
+      else if (label === 'grade/section:' || label === 'grade & section:') fieldType = 'gradeSection';
+      else if (label === 'date:') fieldType = 'date';
+      else if (label === 'examination:') fieldType = 'examTitle';
+      else if (label === 'student no.:' || label === 'student id:') fieldType = 'studentId';
+
+      if (!fieldType) return;
+      var valueNodes = [];
+      var node = firstChild.nextSibling;
+      while (node) {
+        valueNodes.push(node);
+        node = node.nextSibling;
+      }
+      var currentVal = valueNodes.map(function (n) { return n.textContent || ''; }).join('').trim();
+      valueNodes.forEach(function (n) { sp.removeChild(n); });
+      sp.appendChild(doc.createTextNode(' '));
+      sp.appendChild(makeEditableSpan(fieldType, currentVal, 'inline-editable-val'));
+    });
+
+    rootEl.querySelectorAll('.header-top h2, .lh-line1, .lh-school, .lh-address, .lh-subtext, .lh-doc-title, .sig-line').forEach(function (el) {
+      if (el.tagName === 'H2') {
+        el.setAttribute('data-field', 'examTitle');
+        el.classList.add('editable-doc-field');
+      }
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('spellcheck', 'false');
+    });
+  }
+
+  decorateSheetForEditing(doc);
+
+  // 2. Build the Section/Grade Print Filter Bar, Quick-Edit Metadata Bar, & N-up Bar inside .print-controls
+  var controls = doc.querySelector('.print-controls');
+  if (!controls) return;
+
+  var originalSheets = Array.prototype.slice.call(doc.querySelectorAll('.sheet-page'));
+  var activeFilteredSheets = originalSheets.slice();
+  var activeSheet = originalSheets[0] || doc.body;
+  if (originalSheets.length > 0) originalSheets[0].classList.add('active-edit-sheet');
+
+  // Create dedicated container for sheets so N-up grouping & Section/Grade filtering re-render cleanly
+  var sheetsContainer = doc.createElement('div');
+  sheetsContainer.id = 'nupSheetsContainer';
+  originalSheets.forEach(function (s) { sheetsContainer.appendChild(s); });
+  doc.body.appendChild(sheetsContainer);
+
+  function getFieldVal(scope, fieldName) {
+    var target = (scope || doc).querySelector('[data-field="' + fieldName + '"]');
+    return target ? (target.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
+  }
+
+  function normStr(v) {
+    return String(v || '').replace(/\u00a0/g, ' ').trim().toLowerCase();
+  }
+
+  function findStudentInOpener(sId, sName, fallbackIdx) {
+    if (!openerStudents.length) return null;
+    var nId = normStr(sId);
+    var nName = normStr(sName);
+    var found = null;
+    if (nId) {
+      found = openerStudents.find(function (st) {
+        return normStr(st.studentNumber) === nId;
+      });
+    }
+    if (!found && nName) {
+      found = openerStudents.find(function (st) {
+        return normStr(st.name) === nName;
+      });
+    }
+    if (!found && typeof fallbackIdx === 'number' && originalSheets.length === openerStudents.length) {
+      found = openerStudents[fallbackIdx] || null;
+    }
+    return found;
+  }
+
+  // Extract normalized { studentId, studentName, grade, section, gradeSection } for each sheet
+  var sheetMetadataList = originalSheets.map(function (sheetEl, idx) {
+    var sId = getFieldVal(sheetEl, 'studentId');
+    var sName = getFieldVal(sheetEl, 'studentName');
+    var sGrade = getFieldVal(sheetEl, 'grade');
+    var sSec = getFieldVal(sheetEl, 'section');
+    var sGradeSec = getFieldVal(sheetEl, 'gradeSection');
+
+    var rosterSt = findStudentInOpener(sId, sName, idx);
+    if (rosterSt) {
+      if (!sGrade) sGrade = String(rosterSt.grade || '').trim();
+      if (!sSec) sSec = String(rosterSt.section || '').trim();
+      if (!sId) sId = String(rosterSt.studentNumber || '').trim();
+      if (!sName) sName = String(rosterSt.name || '').trim();
+    }
+
+    if (!sGrade && !sSec && sGradeSec) {
+      var parts = sGradeSec.split(/\s*[-–—|\/]\s*/);
+      if (parts.length >= 2) {
+        sGrade = parts[0].trim();
+        sSec = parts.slice(1).join(' - ').trim();
+      } else {
+        sSec = sGradeSec.trim();
+      }
+    }
+
+    var combo = (sGrade && sSec) ? (sGrade + ' - ' + sSec) : (sGradeSec || sSec || sGrade || '');
+    return {
+      studentId: sId,
+      studentName: sName,
+      grade: sGrade,
+      section: sSec,
+      gradeSection: combo
+    };
+  });
+
+  // Collect all unique Grade & Section options from openerStudents, sheetMetadataList, and tables
+  var comboMap = {};
+  var sectionMap = {};
+  var gradeMap = {};
+
+  function registerGradeSection(gradeVal, sectionVal) {
+    var g = String(gradeVal || '').trim();
+    var s = String(sectionVal || '').trim();
+    if (g && s) {
+      var cKey = normStr(g) + '|||' + normStr(s);
+      if (!comboMap[cKey]) {
+        comboMap[cKey] = { grade: g, section: s, label: g + ' - ' + s };
+      }
+    }
+    if (s) {
+      var sKey = normStr(s);
+      if (!sectionMap[sKey]) sectionMap[sKey] = s;
+    }
+    if (g) {
+      var gKey = normStr(g);
+      if (!gradeMap[gKey]) gradeMap[gKey] = g;
+    }
+  }
+
+  openerStudents.forEach(function (st) {
+    registerGradeSection(st.grade, st.section);
+  });
+  sheetMetadataList.forEach(function (m) {
+    registerGradeSection(m.grade, m.section);
+  });
+
+  // Also scan any tables in the print document for additional Grade / Section values
+  doc.querySelectorAll('table').forEach(function (tbl) {
+    var headerCells = Array.prototype.slice.call(tbl.querySelectorAll('thead th, tr:first-child th, tr:first-child td'));
+    var colIdx = { grade: -1, section: -1, gradeSection: -1, studentId: -1, studentName: -1 };
+    headerCells.forEach(function (th, i) {
+      var h = normStr(th.textContent);
+      if (h.indexOf('grade') !== -1 && h.indexOf('section') !== -1) colIdx.gradeSection = i;
+      else if (h.indexOf('grade') !== -1) colIdx.grade = i;
+      else if (h.indexOf('section') !== -1) colIdx.section = i;
+      else if (h.indexOf('student no') !== -1 || h.indexOf('student id') !== -1 || h === 'id' || h === 'lrn') colIdx.studentId = i;
+      else if (h.indexOf('name') !== -1 || h === 'student') colIdx.studentName = i;
+    });
+
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    rows.forEach(function (tr) {
+      var cells = tr.children;
+      if (!cells || !cells.length) return;
+      var g = colIdx.grade >= 0 && cells[colIdx.grade] ? cells[colIdx.grade].textContent.trim() : '';
+      var s = colIdx.section >= 0 && cells[colIdx.section] ? cells[colIdx.section].textContent.trim() : '';
+      var gs = colIdx.gradeSection >= 0 && cells[colIdx.gradeSection] ? cells[colIdx.gradeSection].textContent.trim() : '';
+      var sid = colIdx.studentId >= 0 && cells[colIdx.studentId] ? cells[colIdx.studentId].textContent.trim() : '';
+      var sname = colIdx.studentName >= 0 && cells[colIdx.studentName] ? cells[colIdx.studentName].textContent.trim() : '';
+
+      var st = findStudentInOpener(sid, sname);
+      if (st) {
+        if (!g) g = String(st.grade || '').trim();
+        if (!s) s = String(st.section || '').trim();
+      }
+      if (!g && !s && gs) {
+        var pts = gs.split(/\s*[-–—|\/]\s*/);
+        if (pts.length >= 2) { g = pts[0].trim(); s = pts.slice(1).join(' - ').trim(); }
+        else { s = gs; }
+      }
+      registerGradeSection(g, s);
+    });
+  });
+
+  // Build dropdown options for Section / Grade filter
+  var filterOptionsHTML = ['<option value="__ALL__">All Sections / Grades (Show Complete List)</option>'];
+  var comboKeys = Object.keys(comboMap).sort();
+  var sectionKeys = Object.keys(sectionMap).sort();
+  var gradeKeys = Object.keys(gradeMap).sort();
+
+  if (comboKeys.length > 0) {
+    filterOptionsHTML.push('<optgroup label="Grade &amp; Section">');
+    comboKeys.forEach(function (k) {
+      var item = comboMap[k];
+      filterOptionsHTML.push('<option value="COMBO::' + item.grade.replace(/"/g, '&quot;') + '|||' + item.section.replace(/"/g, '&quot;') + '">' + item.label + '</option>');
+    });
+    filterOptionsHTML.push('</optgroup>');
+  }
+
+  if (sectionKeys.length > 0) {
+    filterOptionsHTML.push('<optgroup label="By Section Only">');
+    sectionKeys.forEach(function (k) {
+      var secLabel = sectionMap[k];
+      filterOptionsHTML.push('<option value="SEC:::' + secLabel.replace(/"/g, '&quot;') + '">Section: ' + secLabel + '</option>');
+    });
+    filterOptionsHTML.push('</optgroup>');
+  }
+
+  if (gradeKeys.length > 1) {
+    filterOptionsHTML.push('<optgroup label="By Grade Level Only">');
+    gradeKeys.forEach(function (k) {
+      var grLabel = gradeMap[k];
+      filterOptionsHTML.push('<option value="GRADE:::' + grLabel.replace(/"/g, '&quot;') + '">Grade Level: ' + grLabel + '</option>');
+    });
+    filterOptionsHTML.push('</optgroup>');
+  }
+
+  var initialValues = {
+    studentId: getFieldVal(activeSheet, 'studentId'),
+    studentName: getFieldVal(activeSheet, 'studentName'),
+    section: getFieldVal(activeSheet, 'section') || getFieldVal(activeSheet, 'gradeSection'),
+    grade: getFieldVal(activeSheet, 'grade'),
+    subject: getFieldVal(activeSheet, 'subject'),
+    date: getFieldVal(activeSheet, 'date'),
+    examTitle: getFieldVal(activeSheet, 'examTitle')
+  };
+
+  if (!initialValues.subject && !initialValues.date) {
+    var subjDateRaw = getFieldVal(activeSheet, 'subjectDate');
+    var mSD = subjDateRaw.match(/^(.*?)\s*\((.*?)\)$/);
+    if (mSD) {
+      initialValues.subject = mSD[1].trim();
+      initialValues.date = mSD[2].trim();
+    } else if (subjDateRaw) {
+      initialValues.subject = subjDateRaw;
+    }
+  }
+
+  // Section / Grade Filter Control Bar
+  var filterBar = doc.createElement('div');
+  filterBar.className = 'print-filter-bar';
+  filterBar.innerHTML = [
+    '<div class="print-edit-field">',
+      '<label>🎯 Print Only Selected Section / Grade</label>',
+      '<select id="peFilterGradeSection">' + filterOptionsHTML.join('') + '</select>',
+    '</div>',
+    '<div class="print-filter-hint">Select a specific <b>Section / Grade</b> to print only the students in that class. Unselected sections are automatically hidden from the printed listing.</div>',
+    '<div class="print-filter-badge" id="peFilterCountBadge">👥 Showing: All Sections / Grades</div>'
+  ].join('');
+
+  // N-up Multi-Page-Per-Paper Control Bar
+  var nupBar = doc.createElement('div');
+  nupBar.className = 'print-nup-bar';
+  nupBar.innerHTML = [
+    '<div class="print-edit-field">',
+      '<label>📄 Pages per Paper (N-up)</label>',
+      '<select id="pePagesPerSheet">',
+        '<option value="1" selected>1 Page / Sheet (Standard)</option>',
+        '<option value="2">2 Pages / Sheet (2-up)</option>',
+        '<option value="4">4 Pages / Sheet (4-up 2×2)</option>',
+        '<option value="6">6 Pages / Sheet (6-up 3×2)</option>',
+      '</select>',
+    '</div>',
+    '<div class="print-edit-field">',
+      '<label>📐 Paper Size</label>',
+      '<select id="pePaperSize">',
+        '<option value="letter" selected>Letter (8.5" × 11")</option>',
+        '<option value="a4">A4 (210 × 297 mm)</option>',
+        '<option value="legal">Legal / Long (8.5" × 14")</option>',
+      '</select>',
+    '</div>',
+    '<div class="print-edit-field">',
+      '<label>🔄 Orientation</label>',
+      '<select id="pePaperOrientation">',
+        '<option value="auto" selected>Auto (Best Fit)</option>',
+        '<option value="portrait">Portrait</option>',
+        '<option value="landscape">Landscape</option>',
+      '</select>',
+    '</div>',
+    '<label class="print-nup-check" title="Draw dashed cutting lines between multiple pages on one sheet">',
+      '<input type="checkbox" id="peShowCutLines" checked> ✂ Dashed Cut Lines',
+    '</label>',
+    '<label class="print-nup-check" title="Duplicate single or remaining pages to fill all slots on the paper">',
+      '<input type="checkbox" id="peFillCopies"' + (originalSheets.length === 1 ? ' checked' : '') + '> 📑 Fill Paper with Copies',
+    '</label>',
+    '<div class="print-nup-badge" id="peNupSummaryBadge">📄 Output: ' + originalSheets.length + ' sheet(s) @ 1-up</div>'
+  ].join('');
+
+  // Editable Metadata Control Bar
+  var editBar = doc.createElement('div');
+  editBar.className = 'print-edit-bar';
+  editBar.innerHTML = [
+    '<div class="print-edit-field"><label>Student ID / No.</label><input id="peStudentId" type="text" placeholder="e.g. 2026-1001"></div>',
+    '<div class="print-edit-field"><label>Student Name</label><input id="peStudentName" type="text" placeholder="e.g. Dela Cruz, Juan"></div>',
+    '<div class="print-edit-field"><label>Section / Grade</label><input id="peSection" type="text" placeholder="e.g. STEM 1"></div>',
+    '<div class="print-edit-field"><label>Subject</label><input id="peSubject" type="text" placeholder="e.g. Mathematics"></div>',
+    '<div class="print-edit-field"><label>Date</label><input id="peDate" type="text" placeholder="YYYY-MM-DD"></div>',
+    '<div class="print-edit-field"><label>Exam / Document Title</label><input id="peExamTitle" type="text" placeholder="Examination Title"></div>'
+  ].join('');
+
+  var subBar = doc.createElement('div');
+  subBar.className = 'print-edit-subbar';
+  subBar.innerHTML = [
+    '<div>',
+      '<span>✏️ <b>Tip:</b> Edit fields above or click directly on any line on the sheet before printing.</span> ',
+      '<label style="margin-left:10px"><input type="checkbox" id="peApplyAllSheets" checked> Apply Subject, Section, Date &amp; Title to all sheets</label>',
+    '</div>',
+    '<div class="print-edit-actions">',
+      '<button type="button" class="sec" id="peBtnTodayDate">📅 Today\'s Date</button>',
+      '<button type="button" class="sec" id="peBtnToggleGuides">👁 Edit Guides: ON</button>',
+      '<button type="button" class="sec" id="peBtnSyncOpener">💾 Save Edits to App</button>',
+      '<button type="button" class="sec" id="peBtnReset">↺ Reset Fields</button>',
+    '</div>'
+  ].join('');
+
+  controls.appendChild(filterBar);
+  controls.appendChild(nupBar);
+  controls.appendChild(editBar);
+  controls.appendChild(subBar);
+
+  var selFilterGradeSection = doc.getElementById('peFilterGradeSection');
+  var filterCountBadge = doc.getElementById('peFilterCountBadge');
+
+  var selPagesPerSheet = doc.getElementById('pePagesPerSheet');
+  var selPaperSize = doc.getElementById('pePaperSize');
+  var selOrientation = doc.getElementById('pePaperOrientation');
+  var cbCutLines = doc.getElementById('peShowCutLines');
+  var cbFillCopies = doc.getElementById('peFillCopies');
+  var nupBadge = doc.getElementById('peNupSummaryBadge');
+
+  var inpStudentId = doc.getElementById('peStudentId');
+  var inpStudentName = doc.getElementById('peStudentName');
+  var inpSection = doc.getElementById('peSection');
+  var inpSubject = doc.getElementById('peSubject');
+  var inpDate = doc.getElementById('peDate');
+  var inpExamTitle = doc.getElementById('peExamTitle');
+
+  inpStudentId.value = initialValues.studentId;
+  inpStudentName.value = initialValues.studentName;
+  inpSection.value = initialValues.section;
+  inpSubject.value = initialValues.subject;
+  inpDate.value = initialValues.date;
+  inpExamTitle.value = initialValues.examTitle;
+
+  function applyFieldToScope(scope, fieldName, value) {
+    scope.querySelectorAll('[data-field="' + fieldName + '"]').forEach(function (el) {
+      if (doc.activeElement !== el) {
+        el.textContent = value;
+      }
+    });
+    if (fieldName === 'section') {
+      scope.querySelectorAll('[data-field="gradeSection"]').forEach(function (el) {
+        if (doc.activeElement !== el) {
+          el.textContent = value;
+        }
+      });
+    }
+    if (fieldName === 'subject' || fieldName === 'date') {
+      scope.querySelectorAll('[data-field="subjectDate"]').forEach(function (el) {
+        if (doc.activeElement !== el) {
+          var sVal = inpSubject.value.trim();
+          var dVal = inpDate.value.trim();
+          el.textContent = dVal ? (sVal + ' (' + dVal + ')') : sVal;
+        }
+      });
+    }
+  }
+
+  function getBroadcastScope() {
+    var applyAllCb = doc.getElementById('peApplyAllSheets');
+    if (applyAllCb && !applyAllCb.checked) return activeSheet;
+    return doc;
+  }
+
+  // Input listeners: Quick-Edit Bar -> Document Sheet(s)
+  inpStudentId.addEventListener('input', function () {
+    var targetScope = (activeFilteredSheets.length === 1) ? doc : activeSheet;
+    applyFieldToScope(targetScope, 'studentId', this.value);
+  });
+  inpStudentName.addEventListener('input', function () {
+    var targetScope = (activeFilteredSheets.length === 1) ? doc : activeSheet;
+    applyFieldToScope(targetScope, 'studentName', this.value);
+  });
+  inpSection.addEventListener('input', function () {
+    applyFieldToScope(getBroadcastScope(), 'section', this.value);
+  });
+  inpSubject.addEventListener('input', function () {
+    applyFieldToScope(getBroadcastScope(), 'subject', this.value);
+  });
+  inpDate.addEventListener('input', function () {
+    applyFieldToScope(getBroadcastScope(), 'date', this.value);
+  });
+  inpExamTitle.addEventListener('input', function () {
+    applyFieldToScope(getBroadcastScope(), 'examTitle', this.value);
+  });
+
+  // Focus & Direct Inline Typing Listeners: Document Sheet -> Quick-Edit Bar
+  doc.addEventListener('focusin', function (e) {
+    var target = e.target;
+    if (!target) return;
+    var sheet = target.closest ? target.closest('.sheet-page') : null;
+    if (sheet && sheet !== activeSheet) {
+      doc.querySelectorAll('.sheet-page').forEach(function (s) { s.classList.remove('active-edit-sheet'); });
+      activeSheet = sheet;
+      activeSheet.classList.add('active-edit-sheet');
+      inpStudentId.value = getFieldVal(activeSheet, 'studentId');
+      inpStudentName.value = getFieldVal(activeSheet, 'studentName');
+      inpSection.value = getFieldVal(activeSheet, 'section') || getFieldVal(activeSheet, 'gradeSection');
+      inpSubject.value = getFieldVal(activeSheet, 'subject');
+      inpDate.value = getFieldVal(activeSheet, 'date');
+      inpExamTitle.value = getFieldVal(activeSheet, 'examTitle');
+    }
+  });
+
+  doc.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var fieldType = el.getAttribute('data-field');
+    if (!fieldType) return;
+    var val = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
+    if (fieldType === 'studentId' && doc.activeElement !== inpStudentId) inpStudentId.value = val;
+    if (fieldType === 'studentName' && doc.activeElement !== inpStudentName) inpStudentName.value = val;
+    if ((fieldType === 'section' || fieldType === 'gradeSection') && doc.activeElement !== inpSection) inpSection.value = val;
+    if (fieldType === 'subject' && doc.activeElement !== inpSubject) inpSubject.value = val;
+    if (fieldType === 'date' && doc.activeElement !== inpDate) inpDate.value = val;
+    if (fieldType === 'examTitle' && doc.activeElement !== inpExamTitle) inpExamTitle.value = val;
+  });
+
+  /* -----------------------------------------------------------------------
+     SECTION / GRADE PRINT FILTER ENGINE
+     ----------------------------------------------------------------------- */
+  function matchesFilterCriteria(meta, filterVal) {
+    if (!filterVal || filterVal === '__ALL__') return true;
+    var nGrade = normStr(meta.grade);
+    var nSec = normStr(meta.section);
+    var nCombo = normStr(meta.gradeSection);
+
+    if (filterVal.indexOf('COMBO::') === 0) {
+      var raw = filterVal.slice(7);
+      var parts = raw.split('|||');
+      var targetG = normStr(parts[0]);
+      var targetS = normStr(parts[1]);
+      if (nGrade && nSec) {
+        return nGrade === targetG && nSec === targetS;
+      }
+      if (nCombo) {
+        return nCombo === (targetG + ' - ' + targetS) ||
+               nCombo === (targetG + '-' + targetS) ||
+               nCombo === (targetG + ' ' + targetS) ||
+               (nCombo.indexOf(targetG) !== -1 && nCombo.indexOf(targetS) !== -1);
+      }
+      return nSec === targetS;
+    }
+
+    if (filterVal.indexOf('SEC:::') === 0) {
+      var targetSec = normStr(filterVal.slice(6));
+      if (nSec) return nSec === targetSec;
+      if (nCombo) {
+        return nCombo === targetSec ||
+               nCombo.slice(-targetSec.length) === targetSec;
+      }
+      return false;
+    }
+
+    if (filterVal.indexOf('GRADE:::') === 0) {
+      var targetGr = normStr(filterVal.slice(8));
+      if (nGrade) return nGrade === targetGr;
+      if (nCombo) {
+        return nCombo === targetGr ||
+               nCombo.indexOf(targetGr) === 0;
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  function applySectionGradeFilter() {
+    var filterVal = selFilterGradeSection ? selFilterGradeSection.value : '__ALL__';
+    var selectedDisplayLabel = '';
+    if (selFilterGradeSection && selFilterGradeSection.selectedIndex >= 0 && filterVal !== '__ALL__') {
+      selectedDisplayLabel = selFilterGradeSection.options[selFilterGradeSection.selectedIndex].textContent.trim();
+    }
+
+    // 1. Filter student rows inside all tables across all originalSheets
+    var totalTableStudents = 0;
+    var visibleTableStudents = 0;
+
+    originalSheets.forEach(function (sheetRoot) {
+      sheetRoot.querySelectorAll('table').forEach(function (tbl) {
+        var headerCells = Array.prototype.slice.call(tbl.querySelectorAll('thead th, tr:first-child th, tr:first-child td'));
+        var colIdx = { rank: -1, grade: -1, section: -1, gradeSection: -1, studentId: -1, studentName: -1 };
+        headerCells.forEach(function (th, i) {
+          var h = normStr(th.textContent);
+          if (i === 0 && (h === '#' || h === 'no.' || h === 'no' || h === 'rank')) colIdx.rank = i;
+          else if (h.indexOf('grade') !== -1 && h.indexOf('section') !== -1) colIdx.gradeSection = i;
+          else if (h.indexOf('grade') !== -1) colIdx.grade = i;
+          else if (h.indexOf('section') !== -1) colIdx.section = i;
+          else if (h.indexOf('student no') !== -1 || h.indexOf('student id') !== -1 || h === 'id' || h === 'lrn') colIdx.studentId = i;
+          else if (h.indexOf('name') !== -1 || h === 'student') colIdx.studentName = i;
+        });
+
+        var isStudentListingTable = (colIdx.section >= 0 || colIdx.gradeSection >= 0 || colIdx.studentId >= 0 || colIdx.studentName >= 0);
+        if (!isStudentListingTable) return;
+
+        var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+        var visibleSeq = 0;
+
+        rows.forEach(function (tr) {
+          var cells = tr.children;
+          if (!cells || !cells.length) return;
+          // Ignore colspan empty/summary rows
+          if (cells.length === 1 && cells[0].hasAttribute('colspan')) return;
+
+          var rowTextNorm = normStr(tr.textContent);
+          if (rowTextNorm.indexOf('class average') === 0 || rowTextNorm.indexOf('total') === 0) return;
+
+          var g = colIdx.grade >= 0 && cells[colIdx.grade] ? cells[colIdx.grade].textContent.trim() : '';
+          var s = colIdx.section >= 0 && cells[colIdx.section] ? cells[colIdx.section].textContent.trim() : '';
+          var gs = colIdx.gradeSection >= 0 && cells[colIdx.gradeSection] ? cells[colIdx.gradeSection].textContent.trim() : '';
+          var sid = colIdx.studentId >= 0 && cells[colIdx.studentId] ? cells[colIdx.studentId].textContent.trim() : '';
+          var sname = colIdx.studentName >= 0 && cells[colIdx.studentName] ? cells[colIdx.studentName].textContent.trim() : '';
+
+          var rosterSt = findStudentInOpener(sid, sname);
+          if (rosterSt) {
+            if (!g) g = String(rosterSt.grade || '').trim();
+            if (!s) s = String(rosterSt.section || '').trim();
+          }
+          if (!g && !s && gs) {
+            var pts = gs.split(/\s*[-–—|\/]\s*/);
+            if (pts.length >= 2) { g = pts[0].trim(); s = pts.slice(1).join(' - ').trim(); }
+            else { s = gs; }
+          }
+
+          var rowMeta = {
+            grade: g,
+            section: s,
+            gradeSection: (g && s) ? (g + ' - ' + s) : (gs || s || g || '')
+          };
+
+          totalTableStudents++;
+          var isMatch = matchesFilterCriteria(rowMeta, filterVal);
+
+          if (isMatch) {
+            visibleTableStudents++;
+            visibleSeq++;
+            tr.style.display = '';
+            tr.removeAttribute('data-filtered-out');
+            if (colIdx.rank >= 0 && cells[colIdx.rank]) {
+              if (!cells[colIdx.rank].hasAttribute('data-orig-rank')) {
+                cells[colIdx.rank].setAttribute('data-orig-rank', cells[colIdx.rank].textContent.trim());
+              }
+              cells[colIdx.rank].textContent = (filterVal === '__ALL__')
+                ? cells[colIdx.rank].getAttribute('data-orig-rank')
+                : String(visibleSeq);
+            }
+          } else {
+            tr.style.display = 'none';
+            tr.setAttribute('data-filtered-out', 'true');
+          }
+        });
+      });
+    });
+
+    // 2. Filter multi-sheet student pages (e.g. printAllOMRSheets)
+    if (originalSheets.length > 1) {
+      activeFilteredSheets = originalSheets.filter(function (sheetEl, idx) {
+        var meta = sheetMetadataList[idx] || {};
+        return matchesFilterCriteria(meta, filterVal);
+      });
+    } else {
+      activeFilteredSheets = originalSheets.slice();
+    }
+
+    // 3. Update activeSheet & Quick-Edit metadata fields cleanly
+    if (activeFilteredSheets.length > 0) {
+      doc.querySelectorAll('.sheet-page').forEach(function (s) { s.classList.remove('active-edit-sheet'); });
+      activeSheet = activeFilteredSheets[0];
+      activeSheet.classList.add('active-edit-sheet');
+
+      if (originalSheets.length > 1) {
+        inpStudentId.value = getFieldVal(activeSheet, 'studentId');
+        inpStudentName.value = getFieldVal(activeSheet, 'studentName');
+        inpSection.value = getFieldVal(activeSheet, 'section') || getFieldVal(activeSheet, 'gradeSection');
+      } else if (filterVal !== '__ALL__') {
+        var cleanLabel = selectedDisplayLabel.replace(/^Section:\s*/i, '').replace(/^Grade Level:\s*/i, '');
+        inpSection.value = cleanLabel;
+        applyFieldToScope(doc, 'section', cleanLabel);
+      } else {
+        inpSection.value = initialValues.section;
+        applyFieldToScope(doc, 'section', initialValues.section);
+      }
+    }
+
+    // 4. Update Filter Status Badge
+    if (filterCountBadge) {
+      if (filterVal === '__ALL__') {
+        if (totalTableStudents > 0) {
+          filterCountBadge.textContent = '👥 Showing: All (' + totalTableStudents + ' students)';
+        } else if (originalSheets.length > 1) {
+          filterCountBadge.textContent = '👥 Showing: All (' + originalSheets.length + ' sheets)';
+        } else {
+          filterCountBadge.textContent = '👥 Showing: All Sections / Grades';
+        }
+      } else {
+        var shortFilter = selectedDisplayLabel.replace(/^Section:\s*/i, '').replace(/^Grade Level:\s*/i, '');
+        if (totalTableStudents > 0) {
+          filterCountBadge.textContent = '🎯 ' + shortFilter + ': ' + visibleTableStudents + ' of ' + totalTableStudents + ' student(s)';
+        } else if (originalSheets.length > 1) {
+          filterCountBadge.textContent = '🎯 ' + shortFilter + ': ' + activeFilteredSheets.length + ' of ' + originalSheets.length + ' sheet(s)';
+        } else {
+          filterCountBadge.textContent = '🎯 Selected: ' + shortFilter;
+        }
+      }
+    }
+
+    // 5. Re-render N-up paper layout using ONLY the filtered sheets
+    applyNupPrintLayout();
+  }
+
+  /* -----------------------------------------------------------------------
+     N-UP MULTI-PAGE ON SINGLE PAPER LAYOUT RENDERER
+     ----------------------------------------------------------------------- */
+  function getPaperDimensionsPx(paperSize, orientation) {
+    var sizes = {
+      letter: { w: 8.5, h: 11.0, cssName: 'letter' },
+      a4: { w: 8.27, h: 11.69, cssName: 'A4' },
+      legal: { w: 8.5, h: 14.0, cssName: 'legal' }
+    };
+    var spec = sizes[paperSize] || sizes.letter;
+    var isLandscape = orientation === 'landscape';
+    var wIn = isLandscape ? spec.h : spec.w;
+    var hIn = isLandscape ? spec.w : spec.h;
+    return {
+      cssName: spec.cssName,
+      orientation: isLandscape ? 'landscape' : 'portrait',
+      printableW: Math.round((wIn - 0.45) * 96),
+      printableH: Math.round((hIn - 0.45) * 96),
+      fullW: Math.round(wIn * 96),
+      fullH: Math.round(hIn * 96)
+    };
+  }
+
+  function applyNupPrintLayout() {
+    var n = parseInt(selPagesPerSheet.value, 10) || 1;
+    var paperSize = selPaperSize.value || 'letter';
+    var orientChoice = selOrientation.value || 'auto';
+    var showCut = cbCutLines.checked;
+    var fillCopies = cbFillCopies.checked;
+
+    var resolvedOrientation = orientChoice;
+    if (orientChoice === 'auto') {
+      resolvedOrientation = (n === 2 || n === 6) ? 'landscape' : 'portrait';
+    }
+
+    var dims = getPaperDimensionsPx(paperSize, resolvedOrientation);
+    dynamicPageStyle.textContent = '@page { size: ' + dims.cssName + ' ' + dims.orientation + '; margin: 5mm; }';
+
+    sheetsContainer.innerHTML = '';
+
+    if (activeFilteredSheets.length === 0) {
+      sheetsContainer.innerHTML =
+        '<div style="max-width:680px;margin:24px auto;padding:24px;text-align:center;background:#fff;border:1.5px dashed #94a3b8;border-radius:10px;color:#334155">' +
+          '<b>No student sheets match the selected Section / Grade.</b><br>' +
+          '<span style="font-size:12.5px;color:#64748b">Choose another Section / Grade or select "All Sections / Grades" above.</span>' +
+        '</div>';
+      if (nupBadge) {
+        nupBadge.textContent = '📄 Output: 0 sheet(s)';
+      }
+      return;
+    }
+
+    activeFilteredSheets.forEach(function (s) {
+      s.style.width = '';
+      sheetsContainer.appendChild(s);
+    });
+
+    if (n === 1) {
+      if (nupBadge) {
+        nupBadge.textContent = '📄 Output: ' + activeFilteredSheets.length + ' sheet(s) @ 1-up (' + dims.orientation + ')';
+      }
+      return;
+    }
+
+    var sheetsToPlace = activeFilteredSheets.slice();
+    if (fillCopies && sheetsToPlace.length > 0) {
+      var targetTotal = Math.ceil(sheetsToPlace.length / n) * n;
+      while (sheetsToPlace.length < targetTotal) {
+        var srcSheet = activeFilteredSheets[sheetsToPlace.length % activeFilteredSheets.length];
+        var cloned = srcSheet.cloneNode(true);
+        cloned.classList.remove('active-edit-sheet');
+        cloned.classList.add('nup-cloned-sheet');
+        sheetsToPlace.push(cloned);
+      }
+    }
+
+    var cols = 1, rows = 1;
+    if (n === 2) {
+      if (resolvedOrientation === 'landscape') { cols = 2; rows = 1; }
+      else { cols = 1; rows = 2; }
+    } else if (n === 4) {
+      cols = 2; rows = 2;
+    } else if (n === 6) {
+      if (resolvedOrientation === 'landscape') { cols = 3; rows = 2; }
+      else { cols = 2; rows = 3; }
+    }
+
+    var gapPx = 12;
+    var slotMaxW = Math.floor((dims.printableW - gapPx * (cols - 1)) / cols);
+    var slotMaxH = Math.floor((dims.printableH - gapPx * (rows - 1)) / rows);
+
+    var sampleSheet = activeFilteredSheets[0];
+    sampleSheet.style.width = '790px';
+    var naturalW = Math.max(680, sampleSheet.offsetWidth || 790);
+    var naturalH = Math.max(400, sampleSheet.offsetHeight || 1020);
+    sampleSheet.style.width = '';
+
+    var scale = Math.min(slotMaxW / naturalW, slotMaxH / naturalH, 1) * 0.965;
+    var scaledW = Math.floor(naturalW * scale);
+    var scaledH = Math.floor(naturalH * scale);
+
+    sheetsContainer.innerHTML = '';
+    var physicalPaperCount = 0;
+
+    for (var i = 0; i < sheetsToPlace.length; i += n) {
+      physicalPaperCount++;
+      var paperEl = doc.createElement('div');
+      paperEl.className = 'nup-paper-sheet nup-count-' + n + (showCut ? ' with-cut-lines' : '');
+      paperEl.style.gridTemplateColumns = 'repeat(' + cols + ', ' + scaledW + 'px)';
+      paperEl.style.gridTemplateRows = 'repeat(' + rows + ', ' + scaledH + 'px)';
+      paperEl.style.gap = gapPx + 'px';
+      paperEl.style.width = (cols * scaledW + (cols - 1) * gapPx + 22) + 'px';
+      paperEl.style.justifyContent = 'center';
+
+      for (var j = 0; j < n && (i + j) < sheetsToPlace.length; j++) {
+        var sheetNode = sheetsToPlace[i + j];
+        sheetNode.style.width = naturalW + 'px';
+
+        var slotEl = doc.createElement('div');
+        slotEl.className = 'nup-slot';
+        slotEl.style.width = scaledW + 'px';
+        slotEl.style.height = scaledH + 'px';
+
+        var innerEl = doc.createElement('div');
+        innerEl.className = 'nup-scale-inner';
+        innerEl.style.width = naturalW + 'px';
+        innerEl.style.transform = 'scale(' + scale.toFixed(4) + ')';
+
+        innerEl.appendChild(sheetNode);
+        slotEl.appendChild(innerEl);
+        paperEl.appendChild(slotEl);
+      }
+
+      sheetsContainer.appendChild(paperEl);
+    }
+
+    if (nupBadge) {
+      nupBadge.textContent = '📄 Output: ' + physicalPaperCount + ' physical paper(s) (' + sheetsToPlace.length + ' pages @ ' + n + '-up, ' + resolvedOrientation + ')';
+    }
+  }
+
+  selFilterGradeSection.addEventListener('change', applySectionGradeFilter);
+
+  selPagesPerSheet.addEventListener('change', function () {
+    var chosenN = parseInt(this.value, 10) || 1;
+    if (chosenN > 1 && activeFilteredSheets.length === 1) {
+      cbFillCopies.checked = true;
+    }
+    applyNupPrintLayout();
+  });
+  selPaperSize.addEventListener('change', applyNupPrintLayout);
+  selOrientation.addEventListener('change', applyNupPrintLayout);
+  cbCutLines.addEventListener('change', applyNupPrintLayout);
+  cbFillCopies.addEventListener('change', applyNupPrintLayout);
+
+  // Initialize filter count badge on open
+  applySectionGradeFilter();
+
+  // Action Button 1: Stamp Today's Date
+  doc.getElementById('peBtnTodayDate').addEventListener('click', function () {
+    var todayStr = new Date().toISOString().slice(0, 10);
+    inpDate.value = todayStr;
+    applyFieldToScope(getBroadcastScope(), 'date', todayStr);
+  });
+
+  // Action Button 2: Toggle Edit Guides ON/OFF
+  doc.getElementById('peBtnToggleGuides').addEventListener('click', function () {
+    var isOn = doc.body.classList.toggle('edit-guides-on');
+    this.textContent = isOn ? '👁 Edit Guides: ON' : '👁 Edit Guides: OFF';
+  });
+
+  // Action Button 3: Sync Edited Metadata Back to Main App
+  doc.getElementById('peBtnSyncOpener').addEventListener('click', function () {
+    try {
+      if (!win.opener || !win.opener.data) {
+        win.alert('Main application window is not available for syncing.');
+        return;
+      }
+      var appData = win.opener.data;
+      if (inpSubject.value.trim()) appData.exam.subject = inpSubject.value.trim();
+      if (inpDate.value.trim()) appData.exam.date = inpDate.value.trim();
+      if (inpExamTitle.value.trim()) appData.exam.title = inpExamTitle.value.trim();
+      if (inpSection.value.trim() && inpSection.value.indexOf('-') === -1) {
+        appData.exam.section = inpSection.value.trim();
+      }
+      var editedId = inpStudentId.value.trim();
+      var editedName = inpStudentName.value.trim();
+      if (editedId && Array.isArray(appData.students)) {
+        var matchedStudent = appData.students.find(function (s) {
+          return s.studentNumber === editedId || (editedName && s.name === editedName);
+        });
+        if (matchedStudent) {
+          matchedStudent.studentNumber = editedId;
+          if (editedName) matchedStudent.name = editedName;
+          if (inpSubject.value.trim()) matchedStudent.subject = inpSubject.value.trim();
+          if (inpDate.value.trim()) matchedStudent.examDate = inpDate.value.trim();
+          if (inpSection.value.trim() && inpSection.value.indexOf('-') === -1) {
+            matchedStudent.section = inpSection.value.trim();
+          }
+        }
+      }
+      if (typeof win.opener.loadExamForm === 'function') win.opener.loadExamForm();
+      if (typeof win.opener.refreshAll === 'function') win.opener.refreshAll();
+      if (typeof win.opener.toast === 'function') win.opener.toast('Printed document edits saved to app');
+      this.textContent = '✅ Saved to App';
+      var btnRef = this;
+      setTimeout(function () { btnRef.textContent = '💾 Save Edits to App'; }, 2000);
+    } catch (err) {
+      win.alert('Could not sync edits back to main app: ' + err.message);
+    }
+  });
+
+  // Action Button 4: Reset Fields & Section/Grade Filter to Initial Values
+  doc.getElementById('peBtnReset').addEventListener('click', function () {
+    selFilterGradeSection.value = '__ALL__';
+    applySectionGradeFilter();
+
+    inpStudentId.value = initialValues.studentId;
+    inpStudentName.value = initialValues.studentName;
+    inpSection.value = initialValues.section;
+    inpSubject.value = initialValues.subject;
+    inpDate.value = initialValues.date;
+    inpExamTitle.value = initialValues.examTitle;
+
+    var targetScope = (activeFilteredSheets.length === 1) ? doc : activeSheet;
+    applyFieldToScope(targetScope, 'studentId', initialValues.studentId);
+    applyFieldToScope(targetScope, 'studentName', initialValues.studentName);
+    applyFieldToScope(doc, 'section', initialValues.section);
+    applyFieldToScope(doc, 'subject', initialValues.subject);
+    applyFieldToScope(doc, 'date', initialValues.date);
+    applyFieldToScope(doc, 'examTitle', initialValues.examTitle);
+  });
+}
+
+function updateTopbarStorageBadge() {
+  var badge = document.getElementById('topbarStorageBadge');
+  if (!badge) return;
+  var declined = typeof getCookieConsentPreference === 'function' && getCookieConsentPreference() === 'declined';
+  if (declined) {
+    badge.textContent = '⚠ Session Memory Only';
+    badge.style.background = '#fffbeb';
+    badge.style.color = '#92400e';
+    badge.style.borderColor = '#fde68a';
+  } else {
+    var now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    badge.textContent = '💾 Saved (' + now + ')';
+    badge.style.background = '#f0fdf4';
+    badge.style.color = '#15803d';
+    badge.style.borderColor = '#bbf7d0';
+  }
+}
+
+/* -------------------------------------------------------------------------
+   1. AUTOMATIC 4-CORNER ANCHOR SQUARE DETECTOR FOR OMR SCANNER
+   ------------------------------------------------------------------------- */
+function autoDetectOMRAnchors() {
+  if (typeof omrSourceImg === 'undefined' || !omrSourceImg) {
+    if (typeof toast === 'function') toast('Please capture or load an answer sheet image first');
+    return;
+  }
+
+  var maxDim = 480;
+  var scale = Math.min(1, maxDim / Math.max(omrSourceImg.width, omrSourceImg.height));
+  var w = Math.max(60, Math.round(omrSourceImg.width * scale));
+  var h = Math.max(60, Math.round(omrSourceImg.height * scale));
+
+  var canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(omrSourceImg, 0, 0, w, h);
+  var pixels = ctx.getImageData(0, 0, w, h).data;
+
+  var lum = new Float32Array(w * h);
+  var minL = 255, maxL = 0;
+  for (var i = 0; i < w * h; i++) {
+    var g = 0.299 * pixels[i * 4] + 0.587 * pixels[i * 4 + 1] + 0.114 * pixels[i * 4 + 2];
+    lum[i] = g;
+    if (g < minL) minL = g;
+    if (g > maxL) maxL = g;
+  }
+
+  var darkThreshold = minL + (maxL - minL) * 0.30;
+  var win = Math.max(6, Math.round(Math.min(w, h) * 0.024));
+  var halfWin = Math.floor(win / 2);
+
+  function findCornerAnchor(x0, y0, x1, y1, fallbackX, fallbackY) {
+    var bestScore = -1;
+    var bestX = fallbackX;
+    var bestY = fallbackY;
+
+    for (var y = Math.max(halfWin, y0); y <= Math.min(h - halfWin - 1, y1); y += 2) {
+      for (var x = Math.max(halfWin, x0); x <= Math.min(w - halfWin - 1, x1); x += 2) {
+        var darkCount = 0;
+        var totalCount = 0;
+        for (var dy = -halfWin; dy <= halfWin; dy += 2) {
+          for (var dx = -halfWin; dx <= halfWin; dx += 2) {
+            if (lum[(y + dy) * w + (x + dx)] <= darkThreshold) darkCount++;
+            totalCount++;
+          }
+        }
+        var density = totalCount ? darkCount / totalCount : 0;
+        if (density > 0.65 && density > bestScore) {
+          bestScore = density;
+          bestX = x / w;
+          bestY = y / h;
+        }
+      }
+    }
+    return { x: bestX, y: bestY, found: bestScore > 0.65 };
+  }
+
+  var qW = Math.floor(w * 0.34);
+  var qH = Math.floor(h * 0.34);
+
+  var tl = findCornerAnchor(0, 0, qW, qH, 0.08, 0.08);
+  var tr = findCornerAnchor(w - qW, 0, w - 1, qH, 0.92, 0.08);
+  var br = findCornerAnchor(w - qW, h - qH, w - 1, h - 1, 0.92, 0.92);
+  var bl = findCornerAnchor(0, h - qH, qW, h - 1, 0.08, 0.92);
+
+  omrCorners = [
+    { x: tl.x, y: tl.y },
+    { x: tr.x, y: tr.y },
+    { x: br.x, y: br.y },
+    { x: bl.x, y: bl.y }
+  ];
+
+  if (typeof drawCropperCanvas === 'function') drawCropperCanvas();
+  if (typeof analyzeOMR === 'function') analyzeOMR();
+
+  var foundCount = [tl.found, tr.found, br.found, bl.found].filter(Boolean).length;
+  if (typeof toast === 'function') {
+    toast(foundCount === 4
+      ? 'Auto-detected all 4 corner anchor squares!'
+      : 'Detected ' + foundCount + '/4 corner anchors. Fine-tune any handle if needed.');
+  }
+}
+
+/* -------------------------------------------------------------------------
+   2. OPTION DISTRACTOR ANALYSIS (A / B / C / D / BLANK BREAKDOWN)
+   ------------------------------------------------------------------------- */
+function toggleDistractorPanel() {
+  var panel = document.getElementById('distractorAnalysisPanel');
+  if (!panel) return;
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function renderDistractorAnalysis() {
+  var tbody = document.getElementById('distractorAnalysisBody');
+  if (!tbody || typeof data === 'undefined' || !data || !Array.isArray(data.key)) return;
+
+  var totalStudents = Array.isArray(data.students) ? data.students.length : 0;
+  if (!data.key.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No question items configured.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.key.map(function (k) {
+    var counts = { A: 0, B: 0, C: 0, D: 0, BLANK: 0 };
+    (data.students || []).forEach(function (s) {
+      var raw = (s.answers && (s.answers['Q' + k.q] !== undefined ? s.answers['Q' + k.q] : s.answers[k.q])) || '';
+      var ans = String(raw).trim().toUpperCase();
+      if (ans === 'A' || ans === 'B' || ans === 'C' || ans === 'D') {
+        counts[ans]++;
+      } else {
+        counts.BLANK++;
+      }
+    });
+
+    function fmtCell(opt) {
+      var cnt = counts[opt];
+      var pct = totalStudents ? ((cnt / totalStudents) * 100).toFixed(1) : '0.0';
+      var isKey = String(k.answer || '').trim().toUpperCase() === opt;
+      return isKey
+        ? '<b style="color:var(--green)">' + cnt + ' (' + pct + '%) ✓</b>'
+        : cnt + ' (' + pct + '%)';
+    }
+
+    var pA = totalStudents ? (counts.A / totalStudents) * 100 : 0;
+    var pB = totalStudents ? (counts.B / totalStudents) * 100 : 0;
+    var pC = totalStudents ? (counts.C / totalStudents) * 100 : 0;
+    var pD = totalStudents ? (counts.D / totalStudents) * 100 : 0;
+    var pBlank = totalStudents ? (counts.BLANK / totalStudents) * 100 : 0;
+
+    return '<tr>' +
+      '<td><b>Q' + k.q + '</b></td>' +
+      '<td><span class="tag">' + esc(k.answer) + '</span></td>' +
+      '<td>' + fmtCell('A') + '</td>' +
+      '<td>' + fmtCell('B') + '</td>' +
+      '<td>' + fmtCell('C') + '</td>' +
+      '<td>' + fmtCell('D') + '</td>' +
+      '<td>' + counts.BLANK + ' (' + pBlank.toFixed(1) + '%)</td>' +
+      '<td>' +
+        '<div class="distractor-bar" title="A: ' + pA.toFixed(1) + '% | B: ' + pB.toFixed(1) + '% | C: ' + pC.toFixed(1) + '% | D: ' + pD.toFixed(1) + '% | Blank: ' + pBlank.toFixed(1) + '%">' +
+          '<span class="distractor-seg-a" style="width:' + pA + '%"></span>' +
+          '<span class="distractor-seg-b" style="width:' + pB + '%"></span>' +
+          '<span class="distractor-seg-c" style="width:' + pC + '%"></span>' +
+          '<span class="distractor-seg-d" style="width:' + pD + '%"></span>' +
+          '<span class="distractor-seg-blank" style="width:' + pBlank + '%"></span>' +
+        '</div>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+/* -------------------------------------------------------------------------
+   3. KEYBOARD-ACCELERATED MANUAL BUBBLE ENTRY MODAL
+   ------------------------------------------------------------------------- */
+var quickEntryState = {
+  studentNumber: '',
+  activeQ: 1,
+  answers: {}
+};
+
+function openQuickEntryModal(studentNumber) {
+  if (typeof data === 'undefined' || !data || !data.students || !data.students.length) {
+    if (typeof toast === 'function') toast('Please add or import students first');
+    return;
+  }
+
+  var defaultSn = studentNumber ||
+    (document.getElementById('scanStudentSelect') && document.getElementById('scanStudentSelect').value) ||
+    data.students[0].studentNumber;
+
+  loadStudentIntoQuickEntry(defaultSn);
+
+  var studentOptions = data.students.map(function (s) {
+    return '<option value="' + escAttr(s.studentNumber) + '"' + (s.studentNumber === quickEntryState.studentNumber ? ' selected' : '') + '>' +
+      esc(s.name) + ' (' + esc(s.studentNumber) + ')</option>';
+  }).join('');
+
+  openModal('⌨ Keyboard-Accelerated Manual Bubble Entry',
+    '<div class="enhancement-note" style="margin-top:0">' +
+      '<b>Fast Keyboard Workflow:</b> Press <span class="kbd-hint">A</span>, <span class="kbd-hint">B</span>, <span class="kbd-hint">C</span>, or <span class="kbd-hint">D</span> to shade an answer and auto-advance to the next question. Press <span class="kbd-hint">Backspace</span> or <span class="kbd-hint">0</span> to clear, <span class="kbd-hint">←</span>/<span class="kbd-hint">→</span> to move, and <span class="kbd-hint">Enter</span> to save &amp; advance to the next student.' +
+    '</div>' +
+    '<div class="formgrid" style="grid-template-columns:2fr 1fr;margin-bottom:10px">' +
+      '<div class="field">' +
+        '<label>Active Student</label>' +
+        '<select id="quickEntryStudentSelect" onchange="switchQuickEntryStudent(this.value)">' + studentOptions + '</select>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>Live Score Preview</label>' +
+        '<input id="quickEntryScorePreview" readonly value="0 / ' + data.key.length + '">' +
+      '</div>' +
+    '</div>' +
+    '<div class="quick-entry-grid" id="quickEntryGrid"></div>' +
+    '<div class="toolbar" style="margin-top:12px">' +
+      '<button class="success" onclick="saveQuickEntryAnswers(true)">💾 Save &amp; Next Student (Enter)</button>' +
+      '<button class="secondary" onclick="saveQuickEntryAnswers(false)">💾 Save Only</button>' +
+      '<button class="danger" onclick="clearQuickEntryAnswers()">↺ Clear All Answers</button>' +
+    '</div>'
+  );
+
+  renderQuickEntryGrid();
+  bindQuickEntryKeyboard();
+}
+
+function loadStudentIntoQuickEntry(sn) {
+  var student = data.students.find(function (s) { return s.studentNumber === sn; }) || data.students[0];
+  quickEntryState.studentNumber = student.studentNumber;
+  quickEntryState.activeQ = 1;
+  quickEntryState.answers = Object.assign({}, student.answers || {});
+}
+
+function switchQuickEntryStudent(sn) {
+  loadStudentIntoQuickEntry(sn);
+  renderQuickEntryGrid();
+}
+
+function setQuickEntryAnswer(qNum, choice, autoAdvance) {
+  quickEntryState.answers['Q' + qNum] = choice;
+  if (autoAdvance && qNum < data.key.length) {
+    quickEntryState.activeQ = qNum + 1;
+  } else {
+    quickEntryState.activeQ = qNum;
+  }
+  renderQuickEntryGrid();
+}
+
+function clearQuickEntryAnswers() {
+  quickEntryState.answers = {};
+  quickEntryState.activeQ = 1;
+  renderQuickEntryGrid();
+}
+
+function renderQuickEntryGrid() {
+  var grid = document.getElementById('quickEntryGrid');
+  if (!grid) return;
+
+  var correctCount = 0;
+  grid.innerHTML = data.key.map(function (k) {
+    var val = String(quickEntryState.answers['Q' + k.q] || '').toUpperCase();
+    var keyAns = String(k.answer || '').toUpperCase();
+    if (val && val === keyAns) correctCount++;
+    var isActive = quickEntryState.activeQ === k.q;
+
+    var btns = ['A', 'B', 'C', 'D'].map(function (opt) {
+      var cls = '';
+      if (val === opt) {
+        cls = (opt === keyAns) ? 'selected-correct' : 'selected-wrong';
+      }
+      return '<button type="button" class="' + cls + '" onclick="event.stopPropagation(); setQuickEntryAnswer(' + k.q + ', \'' + opt + '\', true)">' + opt + '</button>';
+    }).join('');
+
+    return '<div class="quick-entry-item' + (isActive ? ' active-item' : '') + '" id="qe-item-' + k.q + '" onclick="quickEntryState.activeQ=' + k.q + '; renderQuickEntryGrid()">' +
+      '<span><b>Q' + k.q + '</b> <span class="small muted">(' + esc(keyAns) + ')</span></span>' +
+      '<div class="quick-choice-btns">' + btns + '</div>' +
+    '</div>';
+  }).join('');
+
+  var scoreInp = document.getElementById('quickEntryScorePreview');
+  if (scoreInp) {
+    var pct = data.key.length ? ((correctCount / data.key.length) * 100).toFixed(1) : '0.0';
+    scoreInp.value = correctCount + ' / ' + data.key.length + ' (' + pct + '%)';
+  }
+
+  var activeEl = document.getElementById('qe-item-' + quickEntryState.activeQ);
+  if (activeEl && activeEl.scrollIntoView) {
+    activeEl.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function bindQuickEntryKeyboard() {
+  if (window._quickEntryKeyBound) return;
+  window._quickEntryKeyBound = true;
+  document.addEventListener('keydown', function (e) {
+    var grid = document.getElementById('quickEntryGrid');
+    var modal = document.getElementById('modal');
+    if (!grid || !modal || !modal.classList.contains('show')) return;
+    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+
+    var k = e.key.toUpperCase();
+    if (k === 'A' || k === 'B' || k === 'C' || k === 'D') {
+      e.preventDefault();
+      setQuickEntryAnswer(quickEntryState.activeQ, k, true);
+    } else if (e.key === 'Backspace' || e.key === 'Delete' || k === '0') {
+      e.preventDefault();
+      setQuickEntryAnswer(quickEntryState.activeQ, '', false);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (quickEntryState.activeQ < data.key.length) {
+        quickEntryState.activeQ++;
+        renderQuickEntryGrid();
+      }
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (quickEntryState.activeQ > 1) {
+        quickEntryState.activeQ--;
+        renderQuickEntryGrid();
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      saveQuickEntryAnswers(true);
+    }
+  });
+}
+
+function saveQuickEntryAnswers(advanceNext) {
+  var student = data.students.find(function (s) { return s.studentNumber === quickEntryState.studentNumber; });
+  if (!student) return;
+
+  student.answers = Object.assign({}, quickEntryState.answers);
+  var res = scoreStudent(student);
+  refreshAll();
+  toast('Saved ' + student.name + ': ' + res.correct + '/' + res.total + ' (' + res.pct.toFixed(1) + '%)');
+
+  if (advanceNext) {
+    var idx = data.students.findIndex(function (s) { return s.studentNumber === student.studentNumber; });
+    if (idx >= 0 && idx + 1 < data.students.length) {
+      var nextStudent = data.students[idx + 1];
+      var sel = document.getElementById('quickEntryStudentSelect');
+      if (sel) sel.value = nextStudent.studentNumber;
+      switchQuickEntryStudent(nextStudent.studentNumber);
+    } else {
+      closeModal();
+      toast('All students in the roster have been processed!');
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+   4. REFERRAL REWARDS & ₱50.00 DISCOUNT TRACKING WIDGET
+   ------------------------------------------------------------------------- */
+function syncReferralRewardsUI() {
+  if (typeof data === 'undefined' || !data) return;
+  data.referral = Object.assign({
+    referredByCode: '',
+    successfulReferralCount: 0
+  }, data.referral || {});
+
+  var hash = (data.license && data.license.deviceHash) ? data.license.deviceHash : '00000000';
+  var myCode = 'REF-' + hash.slice(0, 8).toUpperCase();
+  data.referral.referralCode = myCode;
+
+  var codeInp = document.getElementById('myPersonalReferralCode');
+  var byInp = document.getElementById('referredByCodeInput');
+  var netInp = document.getElementById('referralNetPayableDisplay');
+
+  if (codeInp) codeInp.value = myCode;
+  if (byInp && document.activeElement !== byInp) byInp.value = data.referral.referredByCode || '';
+
+  var count = Number(data.referral.successfulReferralCount || 0);
+  var baseFee = Number((data.license && data.license.requiredAmount) || 198);
+  var discount = count * 50;
+  var netPayable = Math.max(0, baseFee - discount);
+
+  if (netInp) {
+    netInp.value = count + ' referral(s) (−₱' + discount.toFixed(2) + ') • Net Payable: ₱' + netPayable.toFixed(2);
+  }
+}
+
+function saveReferralSettings() {
+  if (typeof data === 'undefined' || !data) return;
+  data.referral = data.referral || {};
+  var byInp = document.getElementById('referredByCodeInput');
+  data.referral.referredByCode = byInp ? byInp.value.trim().toUpperCase() : '';
+  if (typeof save === 'function') save();
+  if (typeof scheduleAutoCloudSync === 'function') scheduleAutoCloudSync();
+  syncReferralRewardsUI();
+  if (typeof toast === 'function') toast('Referral code saved');
+}
+
+function copyPersonalReferralCode() {
+  var code = document.getElementById('myPersonalReferralCode') ? document.getElementById('myPersonalReferralCode').value : '';
+  if (!code) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(code);
+  if (typeof toast === 'function') toast('Personal Referral Code copied: ' + code);
+}
 </script>
 </body>
 </html>
