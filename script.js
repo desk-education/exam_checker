@@ -48,7 +48,7 @@ function defaultData() {
       name,
       grade: '12',
       section: ['STEM 1', 'STEM 2', 'ABM 1'][i % 3],
-      subject: 'Empowerment Technology',
+      subject: 'Entrepreneurship',
       examDate: today,
       answers
     };
@@ -59,7 +59,7 @@ function defaultData() {
     competencies: comps,
     exam: {
       title: 'Term Examination - Sample',
-      subject: 'Empowerment Technology',
+      subject: 'Entrepreneurship',
       date: today,
       passing: 75,
       grade: '12',
@@ -456,41 +456,17 @@ function printStandaloneDocument() {
       </div>
     `;
   } else {
-    printOMRSheet();
+    printBlankOMRSheet();
     return;
   }
 
-  const win = window.open('', '_blank');
-  if (!win) {
-    toast('Pop-up blocked. Please allow pop-ups to print the document.');
-    return;
-  }
-  win.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>${esc(docType)} — ${esc(lh.schoolName || 'School Document')}</title>
-      <style>
-        ${getPrintableOMRDocumentStyles()}
-        .doc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
-        .doc-table th, .doc-table td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
-        .doc-table th { background: #f1f5f9; font-weight: bold; }
-      </style>
-    </head>
-    <body>
-      <div class="print-controls">
-        <button onclick="window.print()">🖨 Print ${esc(docType)}</button>
-        <button class="sec" onclick="window.close()">Close</button>
-      </div>
-      <div class="sheet-page">
-        ${buildPrintableLetterheadHTML(docType)}
-        ${bodyContent}
-      </div>
-    </body>
-    </html>
+  openPrintableWindow(`${esc(docType)} — ${esc(lh.schoolName || 'School Document')}`, `
+    ${buildPrintableLetterheadHTML(docType)}
+    ${bodyContent}
+  `, `
+    <button onclick="window.print()">🖨 Print ${esc(docType)}</button>
+    <button class="sec" onclick="window.close()">Close</button>
   `);
-  win.document.close();
 }
 
 /* =========================================================================
@@ -1314,25 +1290,54 @@ function loadDemoOMRImage() {
   img.src = c.toDataURL('image/png');
 }
 
-// Builds HTML for a single printable OMR Bubble Sheet with empty A, B, C, D headers and empty circles below, aligned to the system engine
-function buildSingleOMRSheetHTML(student = null, isBatch = false) {
+/* =========================================================================
+   ENHANCED PRINTING ENGINE (BLANK OMR SHEETS, STUDENT SHEETS & FULL REPORTS)
+   ========================================================================= */
+function openPrintableWindow(title, bodyInnerHTML, controlsHTML = '') {
+  const win = window.open('', '_blank');
+  if (!win) {
+    toast('Pop-up blocked. Please allow pop-ups in your browser to print.');
+    return null;
+  }
+  win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>${esc(title)}</title>
+      <style>${getPrintableOMRDocumentStyles()}</style>
+    </head>
+    <body>
+      <div class="print-controls">
+        ${controlsHTML || `<button onclick="window.print()">🖨 Print Document</button><button class="sec" onclick="window.close()">Close</button>`}
+      </div>
+      ${bodyInnerHTML}
+    </body>
+    </html>
+  `);
+  win.document.close();
+  return win;
+}
+
+// Builds HTML for a single printable OMR Bubble Sheet with empty A, B, C, D headers and completely empty circles below (no student answers shaded)
+function buildSingleOMRSheetHTML(student = null, isBatch = false, options = {}) {
+  const forceBlank = Boolean(options.forceBlank);
+  const hideStudentInfo = Boolean(options.hideStudentInfo);
+  const includeAnswerKeyBoxes = Boolean(options.includeAnswerKeyBoxes);
   const totalItems = data.key.length;
-  const cols = Number(document.getElementById('omrColumns')?.value) || 2;
+  const cols = Number(options.columns || document.getElementById('omrColumns')?.value) || 2;
   const rowsPerCol = Math.ceil(totalItems / cols);
 
-  const studentName = student ? esc(student.name) : '';
-  const studentNumber = student ? esc(student.studentNumber) : '';
-  const gradeLevel = student ? esc(student.grade || data.exam.grade || '') : esc(data.exam.grade || '');
-  const section = student ? esc(student.section || data.exam.section || '') : esc(data.exam.section || '');
-  const examDate = student ? esc(student.examDate || data.exam.date || '') : esc(data.exam.date || '');
-  const subjectName = student ? esc(student.subject || data.exam.subject || '') : esc(data.exam.subject || '');
+  const activeStudent = hideStudentInfo ? null : student;
+  const studentName = activeStudent ? esc(activeStudent.name) : '';
+  const studentNumber = activeStudent ? esc(activeStudent.studentNumber) : '';
+  const gradeLevel = activeStudent ? esc(activeStudent.grade || data.exam.grade || '') : esc(data.exam.grade || '');
+  const section = activeStudent ? esc(activeStudent.section || data.exam.section || '') : esc(data.exam.section || '');
+  const examDate = activeStudent ? esc(activeStudent.examDate || data.exam.date || '') : esc(data.exam.date || '');
+  const subjectName = activeStudent ? esc(activeStudent.subject || data.exam.subject || '') : esc(data.exam.subject || '');
 
-  // Check if student already has answers recorded in the system engine
-  let scoreDisplay = '';
-  if (student && student.answers && Object.keys(student.answers).length > 0) {
-    const res = scoreStudent(student);
-    scoreDisplay = `${res.correct} / ${res.total} (${res.pct.toFixed(1)}%)`;
-  }
+  // Always keep Score line blank when printing blank answer sheets (no answers from students yet)
+  const scoreDisplay = '';
 
   let gridHtml = '';
   for (let c = 0; c < cols; c++) {
@@ -1372,19 +1377,19 @@ function buildSingleOMRSheetHTML(student = null, isBatch = false) {
 
   return `
     <div class="sheet-page ${isBatch ? 'page-break' : ''}">
-      ${buildPrintableLetterheadHTML()}
+      ${buildPrintableLetterheadHTML('EXAMINATION ANSWER SHEET')}
       <div class="header">
         <div class="header-top">
           <h2>${esc(data.exam.title || 'EXAMINATION ANSWER SHEET')}</h2>
-          <div class="subject-tag">${subjectName ? 'Subject: ' + subjectName : ''}</div>
+          <div class="subject-tag">${subjectName ? 'Subject: ' + subjectName : 'Subject: ____________________'}</div>
         </div>
         <div class="meta-grid">
           <div class="meta-item wide-name">
-            <b>Name:</b>
+            <b>Student Name:</b>
             <span class="line">${studentName}</span>
           </div>
           <div class="meta-item">
-            <b>Registered No.:</b>
+            <b>Student / ID No.:</b>
             <span class="line">${studentNumber}</span>
           </div>
           <div class="meta-item">
@@ -1400,18 +1405,27 @@ function buildSingleOMRSheetHTML(student = null, isBatch = false) {
             <span class="line">${examDate}</span>
           </div>
           <div class="meta-item">
-            <b>Score:</b>
-            <span class="line">${scoreDisplay}</span>
+            <b>Score / Total:</b>
+            <span class="line">${scoreDisplay ? scoreDisplay : `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / ${totalItems}`}</span>
           </div>
         </div>
+        ${includeAnswerKeyBoxes ? `
+        <div class="id-bubble-strip">
+          <span><b>Student Signature:</b> _______________________________</span>
+          <span><b>Proctor / Examiner Initials:</b> _______________</span>
+        </div>` : ''}
       </div>
       <div class="instr">
-        <b>INSTRUCTIONS:</b> Shade the empty circle completely beneath your chosen option (<b>A</b>, <b>B</b>, <b>C</b>, or <b>D</b>) using a dark pencil or black/blue pen. Keep the 4 black corner alignment squares clean and unobstructed for OMR camera scanning.
+        <b>SHADING INSTRUCTIONS:</b> Use a No. 2 pencil or dark black/blue ballpoint pen. Shade the circle completely inside the border beneath your chosen letter (<b>A</b>, <b>B</b>, <b>C</b>, or <b>D</b>). Erase cleanly if changing an answer. Do <b>NOT</b> fold, staple, or mark over the 4 black corner alignment squares.
       </div>
       <div class="scan-box">
         <div class="anchor tl"></div><div class="anchor tr"></div>
         <div class="anchor bl"></div><div class="anchor br"></div>
         <div class="cols" style="grid-template-columns: repeat(${cols}, 1fr);">${gridHtml}</div>
+      </div>
+      <div class="sheet-footer">
+        <span>Items: <b>1–${totalItems}</b> (${cols}-Column OMR Layout)</span>
+        <span>${forceBlank || !activeStudent ? 'BLANK ANSWER SHEET — NO STUDENT ANSWERS RECORDED' : 'PRE-LABELED STUDENT OMR SHEET'}</span>
       </div>
     </div>
   `;
@@ -1421,10 +1435,11 @@ function getPrintableOMRDocumentStyles() {
   return `
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; margin: 18px; color: #000; background: #fff; }
-    .print-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; padding: 10px 14px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .print-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; padding: 10px 14px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; flex-wrap: wrap; }
     .print-controls button { padding: 9px 15px; font-weight: bold; border: 0; border-radius: 6px; background: #1759a8; color: #fff; cursor: pointer; }
     .print-controls button.sec { background: #e2e8f0; color: #1e293b; }
     .sheet-page { max-width: 820px; margin: 0 auto 24px; }
+    .report-page { max-width: 960px; margin: 0 auto 24px; }
     .page-break { page-break-after: always; break-after: page; }
     .page-break:last-child { page-break-after: auto; break-after: auto; }
     .school-letterhead { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 2.5px solid #000; padding-bottom: 10px; margin-bottom: 10px; }
@@ -1435,105 +1450,451 @@ function getPrintableOMRDocumentStyles() {
     .lh-address { font-size: 11.5px; }
     .lh-subtext { font-size: 11px; font-weight: 600; margin-top: 2px; }
     .lh-doc-title { display: inline-block; margin-top: 6px; padding: 3px 14px; border: 1.5px solid #000; font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
-    .header { border: 2px solid #000; padding: 12px 16px; margin-bottom: 12px; }
-    .header-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 10px; gap: 12px; flex-wrap: wrap; }
-    .header h2 { margin: 0; font-size: 17px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .header { border: 2px solid #000; padding: 11px 15px; margin-bottom: 10px; }
+    .header-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 9px; gap: 12px; flex-wrap: wrap; }
+    .header h2 { margin: 0; font-size: 16.5px; text-transform: uppercase; letter-spacing: 0.3px; }
     .subject-tag { font-size: 13px; font-weight: bold; }
-    .meta-grid { display: grid; grid-template-columns: 2fr 1.2fr; gap: 9px 16px; font-size: 13px; }
+    .meta-grid { display: grid; grid-template-columns: 2fr 1.25fr; gap: 8px 16px; font-size: 12.5px; }
     .meta-item { display: flex; align-items: flex-end; gap: 6px; }
     .meta-item b { white-space: nowrap; }
     .line { border-bottom: 1.2px solid #000; flex: 1; min-height: 17px; padding: 0 4px 1px; font-weight: 600; }
-    .instr { font-size: 11.5px; margin-bottom: 14px; line-height: 1.4; }
+    .id-bubble-strip { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #64748b; font-size: 11.5px; }
+    .instr { font-size: 11.5px; margin-bottom: 12px; line-height: 1.4; background: #f8fafc; border: 1px solid #cbd5e1; padding: 7px 10px; border-radius: 4px; }
     .scan-box { position: relative; border: 2px solid #000; padding: 20px 16px 16px; }
     .anchor { position: absolute; width: 18px; height: 18px; background: #000; }
     .tl { top: -9px; left: -9px; } .tr { top: -9px; right: -9px; }
     .bl { bottom: -9px; left: -9px; } .br { bottom: -9px; right: -9px; }
-    .cols { display: grid; gap: 18px; }
+    .cols { display: grid; gap: 16px; }
     .omr-col { border: 1px solid #cbd5e1; padding: 4px 6px; }
     .omr-col-header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 6px; border-bottom: 1.5px solid #000; margin-bottom: 4px; font-weight: bold; font-size: 12px; background: #f8fafc; }
     .qnum-head { width: 28px; text-align: left; }
     .opt-label { width: 22px; text-align: center; display: inline-block; }
-    .omr-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; border-bottom: 1px dotted #ccc; }
+    .omr-row { display: flex; align-items: center; justify-content: space-between; padding: 3.5px 6px; border-bottom: 1px dotted #ccc; }
     .omr-row:last-child { border-bottom: 0; }
     .qnum { font-weight: bold; width: 28px; font-size: 12.5px; }
     .bubble { width: 20px; height: 20px; border: 1.8px solid #000; border-radius: 50%; display: inline-block; background: #fff; }
+    .sheet-footer { display: flex; justify-content: space-between; font-size: 10.5px; color: #334155; margin-top: 8px; }
+    .doc-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .doc-table th, .doc-table td { border: 1px solid #000; padding: 6px 8px; text-align: left; vertical-align: middle; }
+    .doc-table th { background: #f1f5f9; font-weight: bold; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+    .kpi-box { border: 1.5px solid #0f172a; padding: 8px 10px; border-radius: 4px; }
+    .kpi-box .lbl { font-size: 10.5px; text-transform: uppercase; color: #475569; font-weight: bold; }
+    .kpi-box .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .report-narrative { font-size: 12.5px; line-height: 1.55; border: 1px solid #cbd5e1; padding: 12px 14px; border-radius: 6px; margin-top: 10px; }
+    .report-narrative h4 { margin: 10px 0 4px; font-size: 13.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
+    .report-narrative h4:first-child { margin-top: 0; }
+    .sig-row { display: flex; justify-content: space-between; margin-top: 34px; gap: 24px; font-size: 12px; }
+    .sig-box { flex: 1; text-align: center; }
+    .sig-line { border-top: 1.5px solid #000; margin-top: 32px; padding-top: 4px; font-weight: bold; }
     @media print {
       body { margin: 8mm; }
       .print-controls { display: none !important; }
-      .sheet-page { margin: 0 auto; }
+      .sheet-page, .report-page { margin: 0 auto; }
     }
   `;
 }
 
-// Opens a clean, printable OMR Bubble Sheet matching the exact exam item count and selected/specific student record
+// Prints a completely blank OMR Bubble Sheet (no student name, no student ID, and zero shaded answers)
+function printBlankOMRSheet(copies = 1, customCols = null) {
+  const count = Math.max(1, Math.min(100, parseInt(copies, 10) || 1));
+  const cols = customCols || Number(document.getElementById('omrColumns')?.value) || 2;
+  const pages = Array.from({ length: count }, (_, idx) =>
+    buildSingleOMRSheetHTML(null, idx < count - 1, {
+      forceBlank: true,
+      hideStudentInfo: true,
+      includeAnswerKeyBoxes: true,
+      columns: cols
+    })
+  ).join('');
+
+  openPrintableWindow(
+    `Blank OMR Answer Sheet (${data.key.length} Items) — ${esc(data.exam.title || 'Examination')}`,
+    pages,
+    `
+      <button onclick="window.print()">🖨 Print Blank Answer Sheet${count > 1 ? ` (${count} Copies)` : ''}</button>
+      <button class="sec" onclick="window.close()">Close</button>
+      <span style="font-size:12px;color:#475569">
+        <b>Blank Template (No Student Answers)</b> · ${data.key.length} Items · ${cols} Column(s) · ${count} Copy/Copies
+      </span>
+    `
+  );
+}
+
+// Opens a clean, printable OMR Bubble Sheet with empty circles (no student answers shaded) for a selected/specific student or blank template
 function printOMRSheet(studentNumber = '') {
   const targetId = studentNumber || document.getElementById('scanStudentSelect')?.value || '';
   const student = data.students.find(s => s.studentNumber === targetId) || null;
-  const sheetHtml = buildSingleOMRSheetHTML(student, false);
+  const sheetHtml = buildSingleOMRSheetHTML(student, false, {
+    forceBlank: true,
+    hideStudentInfo: !student,
+    includeAnswerKeyBoxes: true
+  });
 
-  const win = window.open('', '_blank');
-  if (!win) {
-    toast('Pop-up blocked. Please allow pop-ups to print the answer sheet.');
-    return;
-  }
-  win.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>OMR Answer Sheet — ${student ? esc(student.name) : esc(data.exam.title || 'Examination')}</title>
-      <style>${getPrintableOMRDocumentStyles()}</style>
-    </head>
-    <body>
-      <div class="print-controls">
-        <button onclick="window.print()">🖨 Print Answer Sheet</button>
-        <button class="sec" onclick="window.close()">Close</button>
-        <span style="font-size:12px;color:#475569">
-          ${student ? `Student: <b>${esc(student.name)}</b> (${esc(student.studentNumber)})` : 'Blank Student Template'} · ${data.key.length} Items
-        </span>
-      </div>
-      ${sheetHtml}
-    </body>
-    </html>
-  `);
-  win.document.close();
+  openPrintableWindow(
+    `OMR Answer Sheet — ${student ? esc(student.name) : 'Blank Template'}`,
+    sheetHtml,
+    `
+      <button onclick="window.print()">🖨 Print Answer Sheet</button>
+      <button class="sec" onclick="printBlankOMRSheet(1)">📄 Switch to Unassigned Blank Sheet</button>
+      <button class="sec" onclick="window.close()">Close</button>
+      <span style="font-size:12px;color:#475569">
+        ${student ? `Pre-labeled Student: <b>${esc(student.name)}</b> (${esc(student.studentNumber)}) — Bubbles Blank` : 'Blank Student Template'} · ${data.key.length} Items
+      </span>
+    `
+  );
 }
 
-// Prints individualized OMR answer sheets for every registered student in the HTML system
+// Prints individualized OMR answer sheets (all bubbles empty/blank) for every registered student in the HTML system
 function printAllOMRSheets() {
   if (!data.students.length) {
-    printOMRSheet();
+    printBlankOMRSheet(1);
     return;
   }
-  const allSheetsHtml = data.students.map((s, idx) => buildSingleOMRSheetHTML(s, idx < data.students.length - 1)).join('');
-  const win = window.open('', '_blank');
-  if (!win) {
-    toast('Pop-up blocked. Please allow pop-ups to print the answer sheets.');
-    return;
-  }
-  win.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>Class OMR Answer Sheets (${data.students.length} Students) — ${esc(data.exam.title || 'Examination')}</title>
-      <style>${getPrintableOMRDocumentStyles()}</style>
-    </head>
-    <body>
-      <div class="print-controls">
-        <button onclick="window.print()">🖨 Print All ${data.students.length} Student Answer Sheets</button>
-        <button class="sec" onclick="window.close()">Close</button>
-        <span style="font-size:12px;color:#475569">1 page per registered student · ${data.key.length} Items</span>
+  const allSheetsHtml = data.students.map((s, idx) =>
+    buildSingleOMRSheetHTML(s, idx < data.students.length - 1, {
+      forceBlank: true,
+      hideStudentInfo: false,
+      includeAnswerKeyBoxes: true
+    })
+  ).join('');
+
+  openPrintableWindow(
+    `Class OMR Answer Sheets (${data.students.length} Students) — ${esc(data.exam.title || 'Examination')}`,
+    allSheetsHtml,
+    `
+      <button onclick="window.print()">🖨 Print All ${data.students.length} Student Answer Sheets</button>
+      <button class="sec" onclick="window.close()">Close</button>
+      <span style="font-size:12px;color:#475569">1 blank-bubble page per registered student · ${data.key.length} Items</span>
+    `
+  );
+}
+
+// Prints the complete Class Results Roster & Scores Table with School Letterhead
+function printClassResultsReport() {
+  const st = classStats();
+  const rowsHtml = st.ss.map((r, idx) => `
+    <tr>
+      <td style="text-align:center">${idx + 1}</td>
+      <td>${esc(r.student.studentNumber)}</td>
+      <td><b>${esc(r.student.name)}</b></td>
+      <td>${esc(r.student.grade)}</td>
+      <td>${esc(r.student.section)}</td>
+      <td style="text-align:center">${r.correct} / ${r.total}</td>
+      <td style="text-align:center">${r.incorrect}</td>
+      <td style="text-align:center"><b>${r.pct.toFixed(1)}%</b></td>
+      <td>${esc(r.level)}</td>
+      <td style="text-align:center"><b>${r.passed ? 'PASSED' : 'FAILED'}</b></td>
+    </tr>
+  `).join('');
+
+  const body = `
+    <div class="report-page">
+      ${buildPrintableLetterheadHTML('OFFICIAL CLASS EXAMINATION RESULTS')}
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;margin:8px 0">
+        <span><b>Examination:</b> ${esc(data.exam.title || 'Examination')}</span>
+        <span><b>Subject:</b> ${esc(data.exam.subject || 'N/A')}</span>
+        <span><b>Grade/Section:</b> ${esc(data.exam.grade || 'All')} - ${esc(data.exam.section || 'All')}</span>
+        <span><b>Date:</b> ${esc(data.exam.date || 'N/A')}</span>
       </div>
-      ${allSheetsHtml}
-    </body>
-    </html>
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="lbl">Total Students</div><div class="val">${st.n}</div></div>
+        <div class="kpi-box"><div class="lbl">Class Mean / Median</div><div class="val">${st.avg.toFixed(1)}% / ${st.median.toFixed(1)}%</div></div>
+        <div class="kpi-box"><div class="lbl">Passed (${data.exam.passing}%+)</div><div class="val">${st.passed} (${st.passPct.toFixed(1)}%)</div></div>
+        <div class="kpi-box"><div class="lbl">Failed</div><div class="val">${st.failed}</div></div>
+      </div>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th style="width:40px;text-align:center">#</th>
+            <th style="width:110px">Student No.</th>
+            <th>Full Name</th>
+            <th style="width:65px">Grade</th>
+            <th style="width:95px">Section</th>
+            <th style="width:80px;text-align:center">Score</th>
+            <th style="width:75px;text-align:center">Missed</th>
+            <th style="width:75px;text-align:center">Rating</th>
+            <th style="width:135px">Descriptor</th>
+            <th style="width:80px;text-align:center">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="10" style="text-align:center">No student records available.</td></tr>'}</tbody>
+      </table>
+      <div class="sig-row">
+        <div class="sig-box"><div class="sig-line">Prepared &amp; Checked By (Teacher)</div></div>
+        <div class="sig-box"><div class="sig-line">Verified By (Department Head / Principal)</div></div>
+      </div>
+    </div>
+  `;
+  openPrintableWindow(`Class Examination Results — ${esc(data.exam.title || 'Report')}`, body);
+}
+
+// Prints Automatic Class Performance Interpretation + Student Ranking Table
+function printClassAnalysisReport() {
+  const st = classStats();
+  const narrativeHtml = document.getElementById('classAnalysis')?.innerHTML || '';
+  const rankRows = st.sorted.map((s, i) => `
+    <tr>
+      <td style="text-align:center"><b>${i + 1}</b></td>
+      <td>${esc(s.student.studentNumber)}</td>
+      <td>${esc(s.student.name)}</td>
+      <td>${esc(s.student.section)}</td>
+      <td style="text-align:center">${s.correct} / ${s.total}</td>
+      <td style="text-align:center"><b>${s.pct.toFixed(1)}%</b></td>
+      <td>${esc(s.level)}</td>
+      <td style="text-align:center"><b>${s.passed ? 'PASS' : 'FAIL'}</b></td>
+    </tr>
+  `).join('');
+
+  const body = `
+    <div class="report-page">
+      ${buildPrintableLetterheadHTML('CLASS PERFORMANCE ANALYSIS & STUDENT RANKING')}
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;margin:8px 0">
+        <span><b>Examination:</b> ${esc(data.exam.title || 'Examination')}</span>
+        <span><b>Subject:</b> ${esc(data.exam.subject || 'N/A')}</span>
+        <span><b>Date:</b> ${esc(data.exam.date || 'N/A')}</span>
+        <span><b>Passing Threshold:</b> ${data.exam.passing}%</span>
+      </div>
+      <div class="report-narrative">${narrativeHtml}</div>
+      <h3 style="margin:16px 0 6px;font-size:14.5px">Student Merit Ranking</h3>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th style="width:50px;text-align:center">Rank</th>
+            <th style="width:115px">Student No.</th>
+            <th>Student Name</th>
+            <th style="width:100px">Section</th>
+            <th style="width:80px;text-align:center">Score</th>
+            <th style="width:80px;text-align:center">%</th>
+            <th style="width:135px">Level</th>
+            <th style="width:75px;text-align:center">Status</th>
+          </tr>
+        </thead>
+        <tbody>${rankRows || '<tr><td colspan="8" style="text-align:center">No records available.</td></tr>'}</tbody>
+      </table>
+      <div class="sig-row">
+        <div class="sig-box"><div class="sig-line">Subject Teacher / Analyst</div></div>
+        <div class="sig-box"><div class="sig-line">School Principal / Academic Coordinator</div></div>
+      </div>
+    </div>
+  `;
+  openPrintableWindow(`Class Analysis & Ranking — ${esc(data.exam.title || 'Report')}`, body);
+}
+
+// Prints Competency Mastery Summary (Most Learned, Least Learned, and All Competencies Table)
+function printCompetencyReport() {
+  const cs = competencyStats();
+  const sorted = cs.slice().sort((a, b) => b.pct - a.pct);
+  const rowsHtml = sorted.map((c, idx) => `
+    <tr>
+      <td style="text-align:center">${idx + 1}</td>
+      <td><b>${esc(c.name)}</b></td>
+      <td style="text-align:center">${c.items}</td>
+      <td style="text-align:center">${c.correct}</td>
+      <td style="text-align:center">${c.incorrect}</td>
+      <td style="text-align:center">${c.responses}</td>
+      <td style="text-align:center"><b>${c.pct.toFixed(1)}%</b></td>
+      <td>${esc(c.classification)}</td>
+    </tr>
+  `).join('');
+
+  const body = `
+    <div class="report-page">
+      ${buildPrintableLetterheadHTML('COMPETENCY MASTERY & REMEDIATION REPORT')}
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;margin:8px 0">
+        <span><b>Examination:</b> ${esc(data.exam.title || 'Examination')}</span>
+        <span><b>Subject:</b> ${esc(data.exam.subject || 'N/A')}</span>
+        <span><b>Date:</b> ${esc(data.exam.date || 'N/A')}</span>
+        <span><b>Total Items:</b> ${data.key.length}</span>
+      </div>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th style="width:45px;text-align:center">Rank</th>
+            <th>Learning Competency</th>
+            <th style="width:65px;text-align:center">Items</th>
+            <th style="width:85px;text-align:center">Correct</th>
+            <th style="width:85px;text-align:center">Incorrect</th>
+            <th style="width:90px;text-align:center">Responses</th>
+            <th style="width:85px;text-align:center">Mastery %</th>
+            <th style="width:140px">Classification</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center">No competencies configured.</td></tr>'}</tbody>
+      </table>
+      <div class="sig-row">
+        <div class="sig-box"><div class="sig-line">Prepared By (Teacher)</div></div>
+        <div class="sig-box"><div class="sig-line">Noted By (Curriculum / Department Head)</div></div>
+      </div>
+    </div>
+  `;
+  openPrintableWindow(`Competency Mastery Report — ${esc(data.exam.title || 'Report')}`, body);
+}
+
+// Prints Question-Level Item Analysis (Facility & Discrimination Index)
+function printItemAnalysisReport() {
+  const rows = getItemAnalysis();
+  const rowsHtml = rows.map(r => `
+    <tr>
+      <td style="text-align:center"><b>Q${r.question}</b></td>
+      <td>${esc(r.competency)}</td>
+      <td style="text-align:center"><b>${esc(r.answer)}</b></td>
+      <td style="text-align:center">${r.answered}</td>
+      <td style="text-align:center">${r.correct}</td>
+      <td style="text-align:center">${r.incorrect}</td>
+      <td style="text-align:center"><b>${r.facility.toFixed(1)}%</b></td>
+      <td style="text-align:center">${r.discrimination === null ? 'N/A' : r.discrimination.toFixed(2)}</td>
+      <td>${esc(r.interpretation)}</td>
+    </tr>
+  `).join('');
+
+  const body = `
+    <div class="report-page">
+      ${buildPrintableLetterheadHTML('ITEM ANALYSIS — DIFFICULTY & DISCRIMINATION REPORT')}
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;margin:8px 0">
+        <span><b>Examination:</b> ${esc(data.exam.title || 'Examination')}</span>
+        <span><b>Subject:</b> ${esc(data.exam.subject || 'N/A')}</span>
+        <span><b>Students Processed:</b> ${data.students.length}</span>
+        <span><b>Total Items:</b> ${data.key.length}</span>
+      </div>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th style="width:55px;text-align:center">Item</th>
+            <th>Competency</th>
+            <th style="width:55px;text-align:center">Key</th>
+            <th style="width:75px;text-align:center">Answered</th>
+            <th style="width:70px;text-align:center">Correct</th>
+            <th style="width:75px;text-align:center">Missed</th>
+            <th style="width:85px;text-align:center">Facility (p)</th>
+            <th style="width:85px;text-align:center">Discrim. (D)</th>
+            <th>Interpretation</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="9" style="text-align:center">No items available.</td></tr>'}</tbody>
+      </table>
+    </div>
+  `;
+  openPrintableWindow(`Item Analysis Report — ${esc(data.exam.title || 'Report')}`, body);
+}
+
+// Prints an Individual Student Performance & Item-by-Item Breakdown Report
+function printIndividualStudentReport(studentNumber = '') {
+  const id = studentNumber || document.getElementById('reportStudent')?.value || document.getElementById('scanStudentSelect')?.value || '';
+  const s = data.students.find(x => x.studentNumber === id);
+  if (!s) {
+    toast('Please select a student first');
+    return;
+  }
+  const r = scoreStudent(s);
+  const compRows = data.competencies.map(c => {
+    const items = data.key.filter(k => k.competency === c);
+    const correct = items.filter(k => normalizeAnswer(s.answers?.['Q' + k.q]) === normalizeAnswer(k.answer)).length;
+    const p = items.length ? (correct / items.length) * 100 : 0;
+    return `
+      <tr>
+        <td>${esc(c)}</td>
+        <td style="text-align:center">${correct} / ${items.length}</td>
+        <td style="text-align:center"><b>${p.toFixed(1)}%</b></td>
+        <td>${esc(classifyMastery(p))}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const itemCells = data.key.map(k => {
+    const ans = normalizeAnswer(s.answers?.['Q' + k.q] ?? '');
+    const ok = ans && ans === normalizeAnswer(k.answer);
+    return `<div style="border:1px solid #94a3b8;padding:4px 6px;font-size:11px;border-radius:3px;background:${!ans ? '#fffbeb' : (ok ? '#f0fdf4' : '#fef2f2')}">
+      <b>Q${k.q}:</b> ${ans || '—'} <span style="color:#475569">(Key: ${esc(k.answer)})</span> <b>${!ans ? '•' : (ok ? '✓' : '✗')}</b>
+    </div>`;
+  }).join('');
+
+  const body = `
+    <div class="report-page">
+      ${buildPrintableLetterheadHTML('INDIVIDUAL STUDENT EXAMINATION REPORT')}
+      <div class="header" style="margin-top:8px">
+        <div class="meta-grid">
+          <div class="meta-item"><b>Student Name:</b><span class="line">${esc(s.name)}</span></div>
+          <div class="meta-item"><b>Student No.:</b><span class="line">${esc(s.studentNumber)}</span></div>
+          <div class="meta-item"><b>Grade &amp; Section:</b><span class="line">${esc(s.grade)} - ${esc(s.section)}</span></div>
+          <div class="meta-item"><b>Subject / Date:</b><span class="line">${esc(s.subject || data.exam.subject)} (${esc(s.examDate || data.exam.date)})</span></div>
+        </div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-box"><div class="lbl">Raw Score</div><div class="val">${r.correct} / ${r.total}</div></div>
+        <div class="kpi-box"><div class="lbl">Percentage</div><div class="val">${r.pct.toFixed(1)}%</div></div>
+        <div class="kpi-box"><div class="lbl">Descriptor</div><div class="val" style="font-size:14px">${esc(r.level)}</div></div>
+        <div class="kpi-box"><div class="lbl">Remarks</div><div class="val">${r.passed ? 'PASSED' : 'FAILED'}</div></div>
+      </div>
+      <h3 style="margin:12px 0 6px;font-size:14px">Competency Mastery Breakdown</h3>
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Competency</th>
+            <th style="width:95px;text-align:center">Score</th>
+            <th style="width:85px;text-align:center">Mastery</th>
+            <th style="width:140px">Classification</th>
+          </tr>
+        </thead>
+        <tbody>${compRows}</tbody>
+      </table>
+      <h3 style="margin:14px 0 6px;font-size:14px">Item-by-Item Response Summary</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(115px, 1fr));gap:5px">${itemCells}</div>
+      <div class="sig-row">
+        <div class="sig-box"><div class="sig-line">Subject Teacher</div></div>
+        <div class="sig-box"><div class="sig-line">Parent / Guardian Signature</div></div>
+      </div>
+    </div>
+  `;
+  openPrintableWindow(`Individual Report — ${esc(s.name)}`, body);
+}
+
+// Comprehensive Print Center Modal for Blank OMR Sheets, Batch Student Sheets & All Reports
+function openPrintCenterModal() {
+  const defaultCols = Number(document.getElementById('omrColumns')?.value) || 2;
+  openModal('🖨 Comprehensive Print Center & Blank OMR Generator', `
+    <p class="small muted">Print blank OMR answer sheets (with zero student answers), pre-labeled student OMR sheets, or official examination reports formatted with your custom school letterhead.</p>
+
+    <div class="card" style="padding:14px;margin-bottom:14px;background:#f8fbff">
+      <h4 style="margin:0 0 8px">1. Blank OMR Answer Sheet (No Student Answers Yet)</h4>
+      <p class="small muted" style="margin:0 0 10px">Generates clean bubble sheets with empty <b>A, B, C, D</b> circles, blank Student Name / ID lines, and corner alignment anchors ready for photocopying or classroom distribution.</p>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label>Number of Blank Copies to Print</label>
+          <input id="printBlankCopies" type="number" min="1" max="100" value="1">
+        </div>
+        <div class="field">
+          <label>Bubble Grid Column Layout</label>
+          <select id="printBlankCols">
+            <option value="1" ${defaultCols === 1 ? 'selected' : ''}>1 Column</option>
+            <option value="2" ${defaultCols === 2 ? 'selected' : ''}>2 Columns</option>
+            <option value="3" ${defaultCols === 3 ? 'selected' : ''}>3 Columns</option>
+            <option value="4" ${defaultCols === 4 ? 'selected' : ''}>4 Columns</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar" style="margin-top:10px;margin-bottom:0">
+        <button class="success" onclick="closeModal(); printBlankOMRSheet(document.getElementById('printBlankCopies').value, document.getElementById('printBlankCols').value)">🖨 Print Blank OMR Sheet(s)</button>
+        <button class="secondary" onclick="closeModal(); printAllOMRSheets()">🖨 Print All ${data.students.length} Pre-Labeled Student Sheets (Blank Bubbles)</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <h4 style="margin:0 0 8px">2. Official Examination &amp; Analysis Reports</h4>
+      <div class="toolbar" style="margin-bottom:0">
+        <button class="secondary" onclick="closeModal(); printClassResultsReport()">🖨 Class Results Table</button>
+        <button class="secondary" onclick="closeModal(); printClassAnalysisReport()">🖨 Class Analysis &amp; Ranking</button>
+        <button class="secondary" onclick="closeModal(); printCompetencyReport()">🖨 Competency Mastery</button>
+        <button class="secondary" onclick="closeModal(); printItemAnalysisReport()">🖨 Item Analysis</button>
+        <button class="secondary" onclick="closeModal(); printIndividualStudentReport()">🖨 Selected Student Report</button>
+        <button class="secondary" onclick="closeModal(); printStandaloneDocument()">🖨 Letterhead Document (Grade/Attendance/Cert)</button>
+      </div>
+    </div>
   `);
-  win.document.close();
 }
 
 /* =========================================================================
-   STUDENT RECORDS, ITEM ANALYSIS, COMPETENCIES & EXPORTS
+   STUDENT RECORDS, ITEM ANALYSIS, COMPETENCIES & ROBUST IMPORT / EXPORT
    ========================================================================= */
 function refreshFilters() {
   const grades = [...new Set(data.students.map(s => s.grade).filter(Boolean))].sort();
@@ -1601,7 +1962,8 @@ function renderStudents() {
       <td><span class="badge level">${esc(r.level)}</span></td>
       <td><span class="badge ${r.passed ? 'pass' : 'fail'}">${r.passed ? 'PASS' : 'FAIL'}</span></td>
       <td class="tableactions">
-        <button class="secondary" onclick="printOMRSheet('${escAttr(r.student.studentNumber)}')" title="Print Answer Sheet">Print</button>
+        <button class="secondary" onclick="printOMRSheet('${escAttr(r.student.studentNumber)}')" title="Print Blank OMR Sheet for Student">OMR</button>
+        <button class="secondary" onclick="printIndividualStudentReport('${escAttr(r.student.studentNumber)}')" title="Print Student Score Report">Report</button>
         <button class="secondary" onclick="scanForStudent('${escAttr(r.student.studentNumber)}')">Scan</button>
         <button class="secondary" onclick="openStudentModal('${escAttr(r.student.studentNumber)}')">Edit</button>
         <button class="danger" onclick="deleteStudent('${escAttr(r.student.studentNumber)}')">Del</button>
@@ -1922,9 +2284,10 @@ function studentDetails(id) {
     <h3>Recommended Intervention</h3>
     <p>${studentComp.at(-1)?.pct < 75 ? 'Provide focused reteaching, guided examples, and a short practice set on the weakest competency.' : 'Provide enrichment and application tasks while reviewing any missed questions.'}</p>
     <div class="toolbar">
-      <button onclick="exportPDF('individual','${escAttr(id)}')">Download Student PDF</button>
+      <button onclick="printIndividualStudentReport('${escAttr(id)}')">🖨 Print Student Report</button>
+      <button class="secondary" onclick="exportPDF('individual','${escAttr(id)}')">Download Student PDF</button>
       <button class="secondary" onclick="exportExcelReport('individual','${escAttr(id)}')">Download Student Excel</button>
-      <button class="secondary" onclick="printOMRSheet('${escAttr(id)}')">🖨 Print Student OMR Sheet</button>
+      <button class="secondary" onclick="printOMRSheet('${escAttr(id)}')">🖨 Print Student Blank OMR Sheet</button>
     </div>
   `);
 }
@@ -1959,6 +2322,8 @@ function openAnswerKeyModal() {
     <div class="toolbar">
       <button class="secondary" onclick="addQuestion()">+ Add Question</button>
       <button class="danger" onclick="removeQuestion()">− Remove Last Question</button>
+      <button class="secondary" onclick="exportAnswerKeyExcel()">Export Answer Key (Excel)</button>
+      <button class="secondary" onclick="openImportModal('answerkey')">Import Answer Key</button>
     </div>
     <div id="qEditor">${items}</div>
     <div class="toolbar"><button onclick="saveAnswerKey()">Save Answer Key &amp; Mapping</button></div>
@@ -2056,84 +2421,301 @@ function saveExamConfig() {
   toast(`Exam settings saved (${data.key.length} test items)`);
 }
 
+/* =========================================================================
+   ROBUST MULTI-FORMAT IMPORT & EXPORT ENGINE
+   ========================================================================= */
+function normalizeHeaderKey(k) {
+  return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function getRowField(row, candidates) {
+  const keys = Object.keys(row || {});
+  for (const cand of candidates) {
+    if (row[cand] !== undefined && row[cand] !== '') return row[cand];
+  }
+  const normalizedMap = {};
+  keys.forEach(k => { normalizedMap[normalizeHeaderKey(k)] = row[k]; });
+  for (const cand of candidates) {
+    const val = normalizedMap[normalizeHeaderKey(cand)];
+    if (val !== undefined && val !== '') return val;
+  }
+  return '';
+}
+
+function formatImportedDate(val) {
+  if (val === undefined || val === null || val === '') return '';
+  if (typeof val === 'number' && val > 20000 && val < 90000) {
+    const utcDays = Math.floor(val - 25569);
+    const d = new Date(utcDays * 86400 * 1000);
+    if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  }
+  const str = String(val).trim();
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime()) && /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(str)) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return str;
+}
+
+function extractAnswersFromRow(row, maxItemsHint = 200) {
+  const answers = {};
+  let maxQFound = 0;
+  Object.keys(row || {}).forEach(rawKey => {
+    const cleanKey = String(rawKey).trim();
+    const m = cleanKey.match(/^(?:q|item|question|#)?\s*(\d+)$/i);
+    if (m) {
+      const qNum = parseInt(m[1], 10);
+      if (qNum >= 1 && qNum <= maxItemsHint) {
+        const ansVal = normalizeAnswer(row[rawKey]);
+        if (ansVal) {
+          answers['Q' + qNum] = ansVal;
+          if (qNum > maxQFound) maxQFound = qNum;
+        }
+      }
+    }
+  });
+  return { answers, maxQFound };
+}
+
 function openImportModal(type = 'students') {
-  openModal('Import Data', `
-    <p>Choose a CSV or Excel workbook (<code>.csv</code>, <code>.xlsx</code>, <code>.xls</code>).</p>
+  openModal('Robust Data Import Center (Excel / CSV)', `
+    <p class="small muted">Choose a CSV or Excel workbook (<code>.csv</code>, <code>.xlsx</code>, <code>.xls</code>). Flexible header names (e.g., <i>Student Number / ID / LRN</i>, <i>Full Name / Student Name</i>, or <i>Last Name + First Name</i>) are automatically recognized.</p>
     <div class="field">
-      <label>Import type</label>
-      <select id="importType">
-        <option value="students" ${type === 'students' ? 'selected' : ''}>Student list</option>
-        <option value="answers" ${type === 'answers' ? 'selected' : ''}>Student answers</option>
+      <label>Import Mode</label>
+      <select id="importType" onchange="updateImportModeHint(this.value)">
+        <option value="students" ${type === 'students' ? 'selected' : ''}>Student Roster List (Names, IDs, Grade, Section)</option>
+        <option value="answers" ${type === 'answers' ? 'selected' : ''}>Student Answers Only (Matched by Student Number or Name)</option>
+        <option value="combined" ${type === 'combined' ? 'selected' : ''}>Combined Student Roster + Answers (One-Step Full Import)</option>
+        <option value="answerkey" ${type === 'answerkey' ? 'selected' : ''}>Answer Key &amp; Competency Mapping</option>
       </select>
     </div>
-    <div class="field" style="margin-top:12px">
-      <label>Select file</label>
+    <div class="field" style="margin-top:10px">
+      <label>If Student Record Already Exists</label>
+      <select id="importDuplicatePolicy">
+        <option value="merge" selected>Update / Merge with Existing Student Record</option>
+        <option value="skip">Skip Duplicate Student Numbers</option>
+      </select>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label>Select Spreadsheet File</label>
       <input id="importFile" type="file" accept=".csv,.xlsx,.xls">
     </div>
-    <div class="filehint">
-      <b>Student file headers:</b> StudentNumber, Name, Grade, Section, Subject, ExamDate.<br>
-      <b>Answer file headers:</b> StudentNumber, Q1, Q2, Q3... (matched by StudentNumber).
+    <div class="filehint" id="importModeHintBox"></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button onclick="processImport()">📥 Import File Now</button>
+      <button type="button" class="secondary" onclick="downloadStudentTemplate()">Template: Students</button>
+      <button type="button" class="secondary" onclick="downloadAnswerTemplate()">Template: Answers</button>
+      <button type="button" class="secondary" onclick="downloadCombinedTemplate()">Template: Combined</button>
+      <button type="button" class="secondary" onclick="downloadAnswerKeyTemplate()">Template: Answer Key</button>
     </div>
-    <button style="margin-top:14px" onclick="processImport()">Import File</button>
   `);
+  updateImportModeHint(type);
+}
+
+function updateImportModeHint(mode) {
+  const box = document.getElementById('importModeHintBox');
+  if (!box) return;
+  if (mode === 'students') {
+    box.innerHTML = '<b>Accepted Student Roster Headers:</b> <code>StudentNumber</code> (or <code>ID</code>, <code>LRN</code>), <code>Name</code> (or <code>FullName</code>, or separate <code>LastName</code> &amp; <code>FirstName</code>), <code>Grade</code>, <code>Section</code>, <code>Subject</code>, <code>ExamDate</code>.';
+  } else if (mode === 'answers') {
+    box.innerHTML = '<b>Accepted Answer Headers:</b> <code>StudentNumber</code> (or <code>Name</code> fallback), followed by <code>Q1, Q2, Q3...</code> (or <code>1, 2, 3...</code>).';
+  } else if (mode === 'combined') {
+    box.innerHTML = '<b>Accepted Combined Headers:</b> <code>StudentNumber</code>, <code>Name</code>, <code>Grade</code>, <code>Section</code>, <code>Subject</code>, <code>ExamDate</code>, AND <code>Q1, Q2, Q3...</code> in the same table. Automatically creates/updates students and grades their answers.';
+  } else {
+    box.innerHTML = '<b>Accepted Answer Key Headers:</b> <code>Question</code> (or <code>Item</code>, <code>Q</code>), <code>Answer</code> (or <code>Key</code>), <code>Competency</code>, and optional <code>Text</code> / <code>Topic</code>.';
+  }
 }
 
 function processImport() {
-  let file = document.getElementById('importFile').files[0];
-  let type = document.getElementById('importType').value;
+  const file = document.getElementById('importFile')?.files[0];
+  const type = document.getElementById('importType')?.value || 'students';
+  const dupPolicy = document.getElementById('importDuplicatePolicy')?.value || 'merge';
   if (!file) { toast('Select a file first'); return; }
 
-  let reader = new FileReader();
+  const reader = new FileReader();
   reader.onload = e => {
     try {
-      let wb = XLSX.read(e.target.result, { type: 'array' });
-      let rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-      if (!rows.length) { toast('No rows found in file'); return; }
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const sheetName = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+      if (!rows.length) { toast('No data rows found in the uploaded file'); return; }
 
-      if (type === 'students') {
-        let count = 0;
-        rows.forEach(r => {
-          let sn = String(r.StudentNumber ?? r['Student Number'] ?? r.studentNumber ?? '').trim();
-          let name = String(r.Name ?? r.FullName ?? r['Full Name'] ?? r.name ?? '').trim();
-          if (!sn || !name) return;
-          let existing = data.students.find(s => s.studentNumber === sn);
-          let obj = {
+      if (type === 'students' || type === 'combined') {
+        let added = 0, updated = 0, skipped = 0, answersLoaded = 0, maxItemSeen = 0;
+
+        rows.forEach((r, idx) => {
+          let sn = String(getRowField(r, ['StudentNumber', 'Student Number', 'StudentNo', 'Student ID', 'ID', 'LRN'])).trim();
+          let fullName = String(getRowField(r, ['Name', 'FullName', 'Full Name', 'StudentName', 'Student Name'])).trim();
+          if (!fullName) {
+            const last = String(getRowField(r, ['LastName', 'Last Name', 'Surname'])).trim();
+            const first = String(getRowField(r, ['FirstName', 'First Name', 'GivenName'])).trim();
+            if (last || first) fullName = [last, first].filter(Boolean).join(', ');
+          }
+          if (!fullName && !sn) return;
+          if (!sn) sn = `IMP-${new Date().getFullYear()}-${String(1001 + data.students.length + idx)}`;
+          if (!fullName) fullName = `Student ${sn}`;
+
+          const existing = data.students.find(s => s.studentNumber === sn);
+          if (existing && dupPolicy === 'skip') {
+            skipped++;
+            return;
+          }
+
+          const gradeVal = String(getRowField(r, ['Grade', 'GradeLevel', 'Grade Level', 'YearLevel']) || existing?.grade || data.exam.grade || '').trim();
+          const secVal = String(getRowField(r, ['Section', 'Class', 'Block']) || existing?.section || data.exam.section || '').trim();
+          const subjVal = String(getRowField(r, ['Subject', 'Course']) || existing?.subject || data.exam.subject || '').trim();
+          const dateVal = formatImportedDate(getRowField(r, ['ExamDate', 'Examination Date', 'Date'])) || existing?.examDate || data.exam.date || '';
+
+          const extracted = extractAnswersFromRow(r, 200);
+          const hasExtractedAnswers = Object.keys(extracted.answers).length > 0;
+          if (extracted.maxQFound > maxItemSeen) maxItemSeen = extracted.maxQFound;
+
+          const obj = {
             studentNumber: sn,
-            name,
-            grade: String(r.Grade ?? r.GradeLevel ?? r['Grade Level'] ?? ''),
-            section: String(r.Section ?? ''),
-            subject: String(r.Subject ?? data.exam.subject ?? ''),
-            examDate: String(r.ExamDate ?? r['Examination Date'] ?? data.exam.date ?? ''),
-            answers: existing?.answers || {}
+            name: fullName,
+            grade: gradeVal,
+            section: secVal,
+            subject: subjVal,
+            examDate: dateVal,
+            answers: hasExtractedAnswers ? extracted.answers : (existing?.answers || {})
           };
-          if (existing) Object.assign(existing, obj);
-          else data.students.push(obj);
-          count++;
+
+          if (hasExtractedAnswers) answersLoaded++;
+          if (existing) {
+            Object.assign(existing, obj);
+            updated++;
+          } else {
+            data.students.push(obj);
+            added++;
+          }
         });
-        toast(`${count} student record(s) imported`);
-      } else {
-        let count = 0;
+
+        if (type === 'combined' && maxItemSeen > data.key.length && maxItemSeen <= 200) {
+          resizeTestItems(maxItemSeen, true);
+        }
+        toast(`Imported: ${added} added, ${updated} updated${skipped ? `, ${skipped} skipped` : ''}${answersLoaded ? ` (${answersLoaded} with answers)` : ''}`);
+      } else if (type === 'answers') {
+        let matched = 0, unmatched = 0;
         rows.forEach(r => {
-          let sn = String(r.StudentNumber ?? r['Student Number'] ?? r.studentNumber ?? '').trim();
-          let s = data.students.find(x => x.studentNumber === sn);
-          if (!s) return;
-          s.answers = {};
-          data.key.forEach(k => {
-            let val = r['Q' + k.q] ?? r['q' + k.q] ?? r[k.q] ?? '';
-            if (val !== '') s.answers['Q' + k.q] = String(val).trim().toUpperCase();
-          });
-          count++;
+          const sn = String(getRowField(r, ['StudentNumber', 'Student Number', 'StudentNo', 'Student ID', 'ID', 'LRN'])).trim();
+          const name = String(getRowField(r, ['Name', 'FullName', 'Full Name', 'StudentName', 'Student Name'])).trim().toLowerCase();
+          let s = sn ? data.students.find(x => x.studentNumber === sn) : null;
+          if (!s && name) s = data.students.find(x => x.name.toLowerCase() === name);
+          if (!s) { unmatched++; return; }
+
+          const extracted = extractAnswersFromRow(r, Math.max(200, data.key.length));
+          s.answers = { ...(s.answers || {}), ...extracted.answers };
+          matched++;
         });
-        toast(`Answers imported for ${count} matched student(s)`);
+        toast(`Answers imported for ${matched} student(s)${unmatched ? ` (${unmatched} unmatched row(s))` : ''}`);
+      } else if (type === 'answerkey') {
+        const newKey = [];
+        const compSet = new Set(data.competencies);
+        rows.forEach((r, idx) => {
+          const qRaw = String(getRowField(r, ['Question', 'Item', 'Q', 'Number', 'No'])).replace(/[^\d]/g, '');
+          const qNum = qRaw ? parseInt(qRaw, 10) : (idx + 1);
+          const ans = normalizeAnswer(getRowField(r, ['Answer', 'Key', 'CorrectAnswer', 'Correct Answer']));
+          const comp = String(getRowField(r, ['Competency', 'Topic', 'LearningCompetency', 'Domain']) || data.competencies[0] || 'General Competency').trim();
+          const txt = String(getRowField(r, ['Text', 'QuestionText', 'Description', 'Label']) || `Question ${qNum}`).trim();
+          if (!ans) return;
+          compSet.add(comp);
+          newKey.push({ q: qNum, answer: ans, competency: comp, text: txt });
+        });
+        if (!newKey.length) {
+          toast('No valid answer key rows found. Check Answer/Key column.');
+          return;
+        }
+        newKey.sort((a, b) => a.q - b.q);
+        data.competencies = [...compSet];
+        data.key = newKey;
+        normalize();
+        scheduleAutoCloudSync();
+        toast(`Answer key imported (${data.key.length} items across ${data.competencies.length} competencies)`);
       }
+
       closeModal();
       refreshAll();
     } catch (err) {
       console.error(err);
-      toast('Import failed. Check file format and column headers.');
+      toast('Import failed. Please verify the spreadsheet format and column headers.');
     }
   };
   reader.readAsArrayBuffer(file);
+}
+
+function downloadCombinedTemplate() {
+  const sampleAns = Object.fromEntries(data.key.map(k => ['Q' + k.q, k.answer]));
+  const rows = [
+    {
+      StudentNumber: '2026-1001',
+      Name: 'Dela Cruz, Juan',
+      Grade: data.exam.grade || '12',
+      Section: 'STEM 1',
+      Subject: data.exam.subject || 'Subject',
+      ExamDate: data.exam.date || new Date().toISOString().slice(0, 10),
+      ...sampleAns
+    }
+  ];
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Roster and Answers');
+  XLSX.writeFile(wb, 'combined_roster_and_answers_template.xlsx');
+}
+
+function downloadAnswerKeyTemplate() {
+  const rows = data.key.map(k => ({
+    Question: k.q,
+    Answer: k.answer,
+    Competency: k.competency,
+    Text: k.text || `Question ${k.q}`
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Answer Key');
+  XLSX.writeFile(wb, 'answer_key_template.xlsx');
+}
+
+function exportAnswerKeyExcel() {
+  const rows = data.key.map(k => ({
+    Question: k.q,
+    ItemCode: 'Q' + k.q,
+    CorrectAnswer: k.answer,
+    Competency: k.competency,
+    QuestionLabel: k.text || ''
+  }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Answer Key');
+  XLSX.writeFile(wb, 'examination_answer_key.xlsx');
+}
+
+function exportStudentResultsWithAnswersExcel() {
+  if (!enforceActiveLicense('Detailed Student Answers Excel Export')) return;
+  const rows = scores().map((r, idx) => {
+    const itemCols = {};
+    data.key.forEach(k => {
+      itemCols['Q' + k.q] = normalizeAnswer(r.student.answers?.['Q' + k.q] ?? '');
+    });
+    return {
+      No: idx + 1,
+      StudentNumber: r.student.studentNumber,
+      Name: r.student.name,
+      Grade: r.student.grade,
+      Section: r.student.section,
+      Subject: r.student.subject || data.exam.subject,
+      ExamDate: r.student.examDate || data.exam.date,
+      Correct: r.correct,
+      Incorrect: r.incorrect,
+      TotalItems: r.total,
+      Percentage: Number(r.pct.toFixed(2)),
+      PerformanceLevel: r.level,
+      Status: r.passed ? 'PASS' : 'FAIL',
+      ...itemCols
+    };
+  });
+  if (!rows.length) { toast('No student records to export'); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Student Results & Answers');
+  XLSX.writeFile(wb, 'student_results_and_answers.xlsx');
 }
 
 function downloadAnswerTemplate() {
@@ -2299,11 +2881,12 @@ function downloadReport(type, id) {
   }
   document.getElementById('reportPreview').innerHTML = `
     <h3>${reportTitle(type)}</h3>
-    <p>${rows.length} record(s) ready. Choose your preferred export format:</p>
+    <p>${rows.length} record(s) ready. Choose your preferred export or print format:</p>
     <div class="toolbar">
       <button onclick="exportExcelReport('${type}','${escAttr(id || '')}')">Download Excel</button>
       <button class="secondary" onclick="exportCSVReport('${type}','${escAttr(id || '')}')">Download CSV</button>
       <button class="secondary" onclick="exportPDF('${type}','${escAttr(id || '')}')">Download PDF</button>
+      <button class="secondary" onclick="${type === 'individual' ? `printIndividualStudentReport('${escAttr(id || '')}')` : (type === 'ranking' ? 'printClassAnalysisReport()' : (type === 'most' || type === 'least' || type === 'mastery' ? 'printCompetencyReport()' : 'printClassResultsReport()'))}">🖨 Print Report</button>
     </div>
   `;
   exportExcelReport(type, id);
@@ -2372,6 +2955,22 @@ function exportPDF(type, id) {
 function exportExcel() {
   if (!enforceActiveLicense('Full Excel Workbook Export')) return;
   let wb = XLSX.utils.book_new();
+  const detailedMatrix = scores().map((r, idx) => {
+    const ansCols = {};
+    data.key.forEach(k => { ansCols['Q' + k.q] = normalizeAnswer(r.student.answers?.['Q' + k.q] ?? ''); });
+    return {
+      No: idx + 1,
+      StudentNumber: r.student.studentNumber,
+      Name: r.student.name,
+      Grade: r.student.grade,
+      Section: r.student.section,
+      Correct: r.correct,
+      Total: r.total,
+      Percentage: Number(r.pct.toFixed(2)),
+      Status: r.passed ? 'PASS' : 'FAIL',
+      ...ansCols
+    };
+  });
   [
     ['Class Results', reportRows('class')],
     ['Ranking', reportRows('ranking')],
@@ -2388,7 +2987,8 @@ function exportExcel() {
       FacilityPercent: Number(r.facility.toFixed(2)),
       Discrimination: r.discrimination === null ? 'N/A' : Number(r.discrimination.toFixed(2)),
       Interpretation: r.interpretation
-    }))]
+    }))],
+    ['Student Response Matrix', detailedMatrix]
   ].forEach(([name, rows]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name));
   XLSX.writeFile(wb, 'examination_analysis_workbook.xlsx');
 }
@@ -2398,16 +2998,21 @@ function exportAllCSV() {
 }
 
 function exportStudentsCSV() {
-  let rows = data.students.map(s => ({
-    StudentNumber: s.studentNumber,
-    Name: s.name,
-    Grade: s.grade,
-    Section: s.section,
-    Subject: s.subject,
-    ExamDate: s.examDate
+  let rows = scores().map(r => ({
+    StudentNumber: r.student.studentNumber,
+    Name: r.student.name,
+    Grade: r.student.grade,
+    Section: r.student.section,
+    Subject: r.student.subject || data.exam.subject,
+    ExamDate: r.student.examDate || data.exam.date,
+    Score: r.correct,
+    TotalItems: r.total,
+    Percentage: r.pct.toFixed(2),
+    Level: r.level,
+    Status: r.passed ? 'PASS' : 'FAIL'
   }));
   let ws = XLSX.utils.json_to_sheet(rows);
-  downloadBlob(new Blob([XLSX.utils.sheet_to_csv(ws)], { type: 'text/csv' }), 'student_records.csv');
+  downloadBlob(new Blob([XLSX.utils.sheet_to_csv(ws)], { type: 'text/csv;charset=utf-8' }), 'student_records.csv');
 }
 
 function downloadBlob(blob, name) {
